@@ -1,0 +1,83 @@
+/* Robot Boulder Tree: the screen over the 3D view */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(#5b8fd6, #a9cdf2 55%, #d9ecfb);
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #fff;
+  user-select: none;
+}
+
+/* The 3D view, with the reticle instead of the mouse pointer */
+#view { position: fixed; inset: 0; cursor: none; }
+body.pointer #view { cursor: default; }
+
+/* Text with a dark outline, so it reads over any background */
+#energy, #message, #watched, #banner, #help, #version, #pause-cover {
+  position: fixed;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px rgba(0,0,0,0.6);
+  pointer-events: none;
+}
+#energy { top: 40px; left: 0; right: 0; font-size: 32px; }
+#message { top: 84px; left: 0; right: 0; font-size: 20px; color: #ff6e5a; transition: opacity 0.5s; }
+#watched { top: 112px; left: 0; right: 0; font-size: 26px; color: #ff3232; }
+#watched.on { animation: pulse 1s steps(1) infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }
+#banner { top: 30%; left: 0; right: 0; font-size: 48px; transition: opacity 1s; }
+#help { bottom: 12px; left: 220px; right: 70px; font-size: 14px; }
+#version { bottom: 6px; right: 8px; font-size: 12px; opacity: 0.7; }
+
+/* The reticle: a white cross with a dark edge */
+#reticle { position: fixed; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; z-index: 10; }
+#reticle .bar { position: absolute; background: #fff; box-shadow: 0 0 0 1px #000; }
+#reticle .across { left: 0; right: 0; top: 14px; height: 2px; }
+#reticle .down { top: 0; bottom: 0; left: 14px; width: 2px; }
+
+/* Menus: the right-click menu and the level picker */
+.box {
+  position: fixed;
+  background: #141428;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 20;
+  cursor: default;
+}
+.box[hidden] { display: none; }
+#menu { width: 180px; }
+#picker { width: 280px; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px; }
+.box h2 { margin: 4px 0; font-size: 20px; text-align: center; color: #ffdc3c; }
+.box .note { font-size: 13px; color: #82828c; text-align: center; padding: 4px; }
+.box button, button.corner {
+  font: 800 16px "Segoe UI", Arial, sans-serif;
+  color: #fff;
+  background: #3c3c6e;
+  border: 0;
+  height: 30px;
+  cursor: pointer;
+}
+.box button:hover:not(.off), button.corner:hover { background: #50508c; }
+.box button.off { background: #2d2d3c; color: #82828c; cursor: not-allowed; }
+
+/* The Levels and Pause buttons, bottom left, above the pause cover */
+button.corner { position: fixed; bottom: 12px; width: 90px; height: 28px; font-size: 14px; z-index: 16; }
+
+/* While paused the whole screen dims, with PAUSED in the middle */
+#pause-cover { inset: 0; background: rgba(0,0,0,0.45); z-index: 14; }
+#pause-cover[hidden] { display: none; }
+#pause-cover .big { position: absolute; top: 40%; left: 0; right: 0; font-size: 64px; }
+#pause-cover .hint { position: absolute; top: calc(40% + 80px); left: 0; right: 0; font-size: 20px; }
+
+/* The start card */
+.cover { position: fixed; inset: 0; background: rgba(10,10,30,0.55); display: flex; align-items: center; justify-content: center; z-index: 30; }
+.cover[hidden] { display: none; }
+.card { background: #141428; border: 3px solid #e2d65c; padding: 24px 32px; max-width: 620px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+.card h1 { margin: 0; font-size: 40px; letter-spacing: 2px; color: #e2d65c; text-shadow: 3px 3px 0 #3a4aa8; }
+.card .line { margin: 4px 0 12px; font-size: 18px; color: #ff6e5a; font-weight: 700; }
+.card ul { padding-left: 20px; line-height: 1.5; font-size: 15px; }
+.card button { font: 800 22px "Segoe UI", Arial, sans-serif; color: #141428; background: #e2d65c; border: 0; padding: 10px 40px; cursor: pointer; }
+.card button:hover { background: #fff07a; }

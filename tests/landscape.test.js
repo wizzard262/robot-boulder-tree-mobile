@@ -1,0 +1,95 @@
+// Tests for the landscape, including a check that every level is exactly the Roblox game's landscape.
+// Run: node tests/landscape.test.js
+// The Roblox numbers (tests/fixtures/roblox-levels.json) were made by running the Roblox game's own
+// Landscape, Levels and Scenery code in Lune: corner heights, the top square, the sentries' and trees' squares.
+const { test, check, finish } = require("./kit.js");
+const Landscape = require("../js/landscape.js");
+const { Levels, Scenery } = require("../js/rules.js");
+const roblox = require("./fixtures/roblox-levels.json");
+
+const SIZE = 32;
+
+test("makes a square map of the right size, whole heights between 0 and the most", function () {
+  const heights = Landscape.generate(33, 8, 1984);
+  check(heights.length === 34 && heights[33].length === 34, "size");
+  for (let x = 1; x <= 33; x++) for (let z = 1; z <= 33; z++) {
+    const h = heights[x][z];
+    check(h === Math.floor(h) && h >= 0 && h <= 8, "height " + h + " at " + x + "," + z);
+  }
+});
+
+test("same seed gives the same landscape; different seeds differ", function () {
+  const a = Landscape.generate(16, 6, 42), b = Landscape.generate(16, 6, 42), c = Landscape.generate(16, 6, 43);
+  let same = true, differ = false;
+  for (let x = 1; x <= 16; x++) for (let z = 1; z <= 16; z++) {
+    if (a[x][z] !== b[x][z]) same = false;
+    if (a[x][z] !== c[x][z]) differ = true;
+  }
+  check(same && differ);
+});
+
+test("refuses a size below 1, and a landscape with no flat tile", function () {
+  let threw = false;
+  try { Landscape.generate(0, 5, 1); } catch (e) { threw = true; }
+  check(threw, "size 0");
+  threw = false;
+  try { Landscape.findTopTile([null, [null, 0, 1], [null, 1, 2]], 1); } catch (e) { threw = true; }
+  check(threw, "no flat tile");
+});
+
+test("a tile with four level corners is flat; uneven ones are two triangles at the lowest corner's height", function () {
+  const flat = Landscape.tileShape([null, [null, 3, 3], [null, 3, 3]], 1, 1);
+  check(flat.flat && flat.height === 3 && flat.triangles.length === 0, "flat");
+  const sloped = Landscape.tileShape([null, [null, 0, 1], [null, 1, 2]], 1, 1);
+  check(!sloped.flat && sloped.triangles.length === 2 && sloped.height === 0, "sloped");
+});
+
+test("no slope steeper than 3 steps, and no flat half-square anywhere (300 landscapes)", function () {
+  for (let seed = 1; seed <= 300; seed++) {
+    const corners = Landscape.generate(SIZE + 1, 20, seed);
+    for (let x = 1; x <= SIZE; x++) for (let z = 1; z <= SIZE; z++) {
+      check(Math.abs(corners[x][z] - corners[x + 1][z]) <= 3 && Math.abs(corners[x][z] - corners[x][z + 1]) <= 3, "cliff at seed " + seed);
+      const shape = Landscape.tileShape(corners, x, z);
+      for (const tri of shape.triangles) {
+        const hs = tri.map(c => corners[x + c.dx][z + c.dz]);
+        check(!(hs[0] === hs[1] && hs[1] === hs[2]), "flat half-square at seed " + seed + " tile " + x + "," + z);
+      }
+    }
+  }
+});
+
+test("the top tile is the highest flat tile", function () {
+  const corners = Landscape.generate(SIZE + 1, 20, 2026);
+  const top = Landscape.findTopTile(corners, SIZE);
+  for (const tile of Landscape.flatTiles(corners, SIZE, 0, 0)) check(tile.height <= top.height, "higher flat tile");
+});
+
+test("flat tiles leaves out the skipped tile and every slope", function () {
+  const corners = Landscape.generate(SIZE + 1, 20, 2026);
+  const top = Landscape.findTopTile(corners, SIZE);
+  const tiles = Landscape.flatTiles(corners, SIZE, top.x, top.z);
+  check(!tiles.some(t => t.x === top.x && t.z === top.z), "skipped tile listed");
+  check(tiles.every(t => Landscape.tileShape(corners, t.x, t.z).flat), "slope listed");
+});
+
+// Every level, against the Roblox game's own numbers
+Levels.LIST.forEach(function (level) {
+  test("level " + level.number + " is exactly the Roblox game's landscape, target, sentries and trees", function () {
+    const want = roblox[level.number - 1];
+    const corners = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
+    for (let x = 1; x <= SIZE + 1; x++) for (let z = 1; z <= SIZE + 1; z++) {
+      check(corners[x][z] === want.corners[x - 1][z - 1], "height differs at " + x + "," + z);
+    }
+    const top = Landscape.findTopTile(corners, SIZE);
+    check(top.x === want.target[0] && top.z === want.target[1] && top.height === want.target[2], "target " + JSON.stringify(top));
+    const candidates = Landscape.flatTiles(corners, SIZE, top.x, top.z);
+    const sentries = Levels.sentrySquares(candidates, SIZE, top.x, top.z, level.sentries);
+    const wantSentries = Array.isArray(want.sentries) ? want.sentries : []; // Lune writes an empty list as {}
+    check(JSON.stringify(sentries.map(s => [s.x, s.z])) === JSON.stringify(wantSentries), "sentries");
+    const free = candidates.filter(t => !sentries.some(s => s.x === t.x && s.z === t.z));
+    const trees = Scenery.place(free, { tree: level.trees }, Landscape.makeRandom(level.seed + 1));
+    check(JSON.stringify(trees.map(t => [t.x, t.z])) === JSON.stringify(want.trees), "trees");
+  });
+});
+
+finish();

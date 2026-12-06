@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Boulder Tree</title>
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<!-- the 3D view fills the window -->
+<div id="view"></div>
+
+<!-- the screen over the view -->
+<div id="energy"></div>
+<div id="message"></div>
+<div id="watched"></div>
+<div id="banner"></div>
+<div id="help"></div>
+<div id="version"></div>
+<div id="reticle"><span class="bar across"></span><span class="bar down"></span></div>
+<div id="menu" class="box" hidden></div>
+<div id="picker" class="box" hidden></div>
+<div id="pause-cover" hidden>
+  <div class="big">PAUSED</div>
+  <div class="hint">Press P or click Carry on (bottom left)</div>
+</div>
+<button id="levels-button" class="corner" style="left:12px">Levels</button>
+<button id="pause-button" class="corner" style="left:110px">Pause</button>
+
+<!-- the start card: the browser needs a click before it will play sound -->
+<div id="start" class="cover">
+  <div class="card">
+    <h1>ROBOT BOULDER TREE</h1>
+    <p class="line">Climb. Absorb. Don't get seen.</p>
+    <ul>
+      <li>You are a robot standing still. Climb to the <b>red target</b> on the highest square</li>
+      <li><b>Hold the left button</b> on a square's ground to absorb what stands on it (keep holding and sweep to the next square)</li>
+      <li><b>Right click</b> to make a tree (1), boulder (2) or robot (3), or to move into a robot you can see</li>
+      <li>Push the pointer to a <b>screen edge</b> or use the <b>arrow keys</b> to turn. <b>P</b> pauses</li>
+      <li>Absorb the <b>Guardian</b> on the top square, build a robot there and move into it. Stay out of the hatched views</li>
+    </ul>
+    <button id="play">PLAY</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/landscape.js?v=1"></script>
+<script src="js/rules.js?v=1"></script>
+<script src="js/shapes.js?v=1"></script>
+<script src="js/geometry.js?v=1"></script>
+<script src="js/game.js?v=1"></script>
+<script src="js/models.js?v=1"></script>
+<script src="js/sound.js?v=1"></script>
+<script src="js/main.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,747 @@
+// Main: the player's screen, ported from the Roblox game's PlayerView. They are a robot standing still,
+// looking out from its eyes.
+//   Move the mouse: the reticle follows it, and lights up the square or thing under it.
+//   Push the reticle to a screen edge (or use the arrow keys) to turn.
+//   Hold the left button on the ground: absorb what stands on that square, one point every 0.7 seconds,
+//   top down. Letting go stops it. Keep holding and sweep onto another square: that one is absorbed next.
+//   Right click: a menu. On a square or rock: make a tree, rock or robot. On a robot: move into it.
+//   P or the Pause button pauses; hiding the tab pauses too, and coming back carries on.
+//   Levels button: pick any level up to the highest reached (kept in the browser between visits).
+(function () {
+  "use strict";
+
+  // How close to a screen edge (share of the screen) the reticle must be to turn the view, and how fast it turns
+  const EDGE = 0.06;
+  const TURN_SPEED = 70 * Math.PI / 180;
+
+  // How far up or down the player can look
+  const MAX_TILT = 80 * Math.PI / 180;
+
+  // How far the reticle reaches into the landscape, in studs
+  const REACH = 1000;
+
+  // How long messages, the win banner and a level's title stay up, in seconds
+  const MESSAGE_TIME = 2;
+  const WIN_TIME = 6;
+  const LEVEL_TIME = 4;
+
+  // How long an absorbed thing takes to fade away, in seconds
+  const FADE_TIME = 0.4;
+
+  // Banner colours
+  const WIN = "#ffdc3c";
+  const DANGER = "#ff3232";
+
+  // The help line along the bottom
+  const HELP_TEXT = "Hold left button on the ground: absorb (keep holding and sweep to the next square) · Right click: make, or move into a robot · Screen edges or arrow keys: turn · P: pause · Stay out of the hatched views";
+
+  // Names shown in the menu and messages
+  const KIND_NAMES = { tree: "Tree", rock: "Rock", robot: "Robot", sentry: "Sentry", guardian: "Guardian" };
+
+  // ---------------------------------------------------------------------------
+  // The page
+  // ---------------------------------------------------------------------------
+
+  const $ = function (id) { return document.getElementById(id); };
+  const energyLabel = $("energy");
+  const messageLabel = $("message");
+  const watchedLabel = $("watched");
+  const bannerLabel = $("banner");
+  const helpLabel = $("help");
+  const reticle = $("reticle");
+  const menuBox = $("menu");
+  const pickerBox = $("picker");
+  const pauseCover = $("pause-cover");
+  const pauseButton = $("pause-button");
+  $("version").textContent = Rules.Version.label();
+  helpLabel.textContent = HELP_TEXT;
+
+  // ---------------------------------------------------------------------------
+  // The 3D view
+  // ---------------------------------------------------------------------------
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  $("view").appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
+  camera.rotation.order = "YXZ";
+
+  // Light: soft light from everywhere, and the sun from the side the lit slopes face
+  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x404050, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.6);
+  sun.position.set(152 - 0.6 * 200, 300, 152 - 0.8 * 200);
+  sun.target.position.set(152, 0, 152);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -220;
+  sun.shadow.camera.right = 220;
+  sun.shadow.camera.top = 220;
+  sun.shadow.camera.bottom = -220;
+  sun.shadow.camera.near = 50;
+  sun.shadow.camera.far = 700;
+  sun.shadow.bias = -0.0008;
+  scene.add(sun);
+  scene.add(sun.target);
+
+  // A see-through white square over the flat square under the reticle, with a white edge
+  const squareMark = new THREE.Group();
+  squareMark.add(new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false })));
+  squareMark.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(8, 8)), new THREE.LineBasicMaterial({ color: 0xffffff })));
+  squareMark.rotation.x = -Math.PI / 2;
+  squareMark.visible = false;
+  scene.add(squareMark);
+
+  // The fireworks
+  const fireworks = new Models.Fireworks(scene);
+
+  // What's drawn for the current level
+  let landscape = null;
+  let hatch = null;
+  let target = null;
+  const thingGroups = new Map();
+  const fading = [];
+
+  // ---------------------------------------------------------------------------
+  // The game
+  // ---------------------------------------------------------------------------
+
+  // Somewhere to keep the highest level reached (the browser may refuse, e.g. in a private window)
+  let storage = null;
+  try {
+    window.localStorage.setItem("robotBoulderTree.check", "1");
+    storage = window.localStorage;
+  } catch (e) {
+    storage = null;
+  }
+  const game = new Game({ storage: storage });
+
+  // Which way the player is looking (radians): yaw turns left/right, tilt looks up/down
+  let yaw = 0;
+  let tilt = -20 * Math.PI / 180;
+
+  // The mouse, and whether it is over the window
+  const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, inside: false };
+
+  // Arrow keys held down
+  const keys = {};
+
+  // The open menu (the right-click menu or the level picker), and what the right-click menu was opened on
+  let menuOpen = null;
+  let menuTarget = null;
+
+  // The square being absorbed while the button is held, whether the button is held, and the last square tried
+  let absorbing = null;
+  let sweeping = false;
+  let triedSquare = null;
+
+  // The thing lit up under the reticle
+  let glowing = null;
+
+  // True if hiding the tab paused the game, so coming back carries on; true once the start card is gone
+  let pausedByHiding = false;
+  let started = false;
+
+  // ---------------------------------------------------------------------------
+  // Messages and banners
+  // ---------------------------------------------------------------------------
+
+  // Shows the player's current energy
+  function showEnergy() {
+    energyLabel.textContent = "ENERGY  " + game.player.energy;
+  }
+
+  // Shows a short message, which fades after a moment
+  let messageTimer = null;
+  function showMessage(text) {
+    messageLabel.textContent = text;
+    messageLabel.style.opacity = 1;
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(function () { messageLabel.style.opacity = 0; }, MESSAGE_TIME * 1000);
+  }
+
+  // Shows the big banner in a colour; it fades after this many seconds (never, if null)
+  let bannerTimer = null;
+  function showBanner(text, colour, seconds) {
+    bannerLabel.textContent = text;
+    bannerLabel.style.color = colour;
+    bannerLabel.style.opacity = 1;
+    clearTimeout(bannerTimer);
+    if (seconds !== null) bannerTimer = setTimeout(function () { bannerLabel.style.opacity = 0; }, seconds * 1000);
+  }
+
+  // Starts or stops the buzz and warning when a watcher starts or stops seeing the player
+  function showWatched() {
+    const on = game.player.watched && !game.player.dead && !game.paused;
+    Sound.setBuzz(on);
+    watchedLabel.textContent = on ? game.player.watchedBy + " SEES YOU!" : "";
+    watchedLabel.classList.toggle("on", on);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Drawing the level
+  // ---------------------------------------------------------------------------
+
+  // Takes the last level's drawing away and draws the new landscape, hatching and target
+  function drawLandscape() {
+    for (const group of thingGroups.values()) scene.remove(group);
+    thingGroups.clear();
+    for (const item of fading) scene.remove(item.group);
+    fading.length = 0;
+    fireworks.clear();
+    if (landscape) { scene.remove(landscape.mesh); scene.remove(landscape.plate); }
+    if (hatch) scene.remove(hatch.mesh);
+    if (target) scene.remove(target);
+
+    landscape = Models.buildLandscape(game.terrain);
+    scene.add(landscape.mesh);
+    scene.add(landscape.plate);
+    hatch = Models.buildHatch(game.terrain, game.surfaces);
+    scene.add(hatch.mesh);
+    target = Models.buildTarget(game.target.top);
+    scene.add(target);
+  }
+
+  // Draws a new thing
+  function drawThing(thing) {
+    const group = Models.buildThing(thing);
+    scene.add(group);
+    thingGroups.set(thing.id, group);
+  }
+
+  // Takes a thing's drawing away, fading it out if asked
+  function removeThing(thing, fade) {
+    const group = thingGroups.get(thing.id);
+    if (!group) return;
+    thingGroups.delete(thing.id);
+    if (glowing === group) glowing = null;
+    if (!fade) {
+      scene.remove(group);
+      return;
+    }
+    fading.push({ group: group, age: 0 });
+  }
+
+  // Turns the view to look at a point (when arriving in a new body)
+  function lookAt(point) {
+    const eye = game.player.eye;
+    const d = new THREE.Vector3(point.x - eye.x, point.y - eye.y, point.z - eye.z);
+    if (d.length() < 0.01) return;
+    d.normalize();
+    yaw = Math.atan2(-d.x, -d.z);
+    tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.asin(d.y)));
+  }
+
+  // ---------------------------------------------------------------------------
+  // What the game tells the screen
+  // ---------------------------------------------------------------------------
+
+  game.on(function (event) {
+    switch (event.type) {
+      case "levelStart":
+        drawLandscape();
+        closeMenu();
+        absorbing = null;
+        sweeping = false;
+        triedSquare = null;
+        helpLabel.textContent = HELP_TEXT;
+        break;
+      case "add":
+        drawThing(event.thing);
+        break;
+      case "remove":
+        removeThing(event.thing, event.fade);
+        break;
+      case "body": {
+        // Our own body is hidden from our view; the one we left shows again
+        if (event.oldBody && thingGroups.get(event.oldBody.id)) thingGroups.get(event.oldBody.id).visible = true;
+        const group = thingGroups.get(event.body.id);
+        if (group) group.visible = false;
+        lookAt(event.lookAt);
+        break;
+      }
+      case "energy":
+        showEnergy();
+        break;
+      case "hatch":
+        hatch.update(game.surfaces);
+        break;
+      case "watched":
+        showWatched();
+        break;
+      case "sound":
+        Sound.play(event.name);
+        break;
+      case "win":
+        fireworks.launch(event.at, event.middle, event.radius);
+        showBanner("TARGET REACHED!", WIN, WIN_TIME);
+        break;
+      case "dead":
+        showBanner("ABSORBED!", DANGER, null);
+        helpLabel.textContent = "The level starts again in a moment";
+        endHold();
+        closeMenu();
+        showWatched();
+        break;
+      case "finished":
+        showBanner("ALL LEVELS DONE!", WIN, null);
+        helpLabel.textContent = "You beat every level. Click Levels (bottom left) to play any of them again";
+        break;
+      case "level":
+        showBanner(event.title, WIN, LEVEL_TIME);
+        break;
+      case "paused":
+        showPaused();
+        break;
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Pointing
+  // ---------------------------------------------------------------------------
+
+  const raycaster = new THREE.Raycaster();
+  raycaster.far = REACH;
+
+  // What's under a point on the screen: { point, tileX, tileZ, flat } for the landscape, { point, thing } for a thing,
+  // or null for sky. The player's own body and things fading away are passed through.
+  function hitAt(screenX, screenY) {
+    if (!landscape) return null;
+    const ndc = new THREE.Vector2((screenX / window.innerWidth) * 2 - 1, -(screenY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const objects = [landscape.mesh];
+    for (const group of thingGroups.values()) {
+      if (group.visible) objects.push(group);
+    }
+    const hits = raycaster.intersectObjects(objects, true);
+    if (hits.length === 0) return null;
+    const hit = hits[0];
+
+    // A thing: its group carries it
+    let object = hit.object;
+    while (object && !object.userData.thing && object.parent) object = object.parent;
+    if (object && object.userData.thing) return { point: hit.point, thing: object.userData.thing };
+
+    // The landscape: which square (the edge walls belong to none)
+    const tile = landscape.faceTiles[hit.faceIndex];
+    if (!tile) return { point: hit.point, tileX: null, tileZ: null, flat: false };
+    return { point: hit.point, tileX: tile.x, tileZ: tile.z, flat: tile.flat };
+  }
+
+  // What's under the reticle now
+  function hitUnderReticle() {
+    return hitAt(mouse.x, mouse.y);
+  }
+
+  // The square a hit belongs to: a landscape square, or the square a thing stands on
+  function squareOf(hit) {
+    if (!hit) return null;
+    if (hit.thing) return { x: hit.thing.x, z: hit.thing.z };
+    if (!hit.tileX) return null;
+    return { x: hit.tileX, z: hit.tileZ };
+  }
+
+  // True if two squares are the same square
+  function sameSquare(a, b) {
+    return !!a && !!b && a.x === b.x && a.z === b.z;
+  }
+
+  // Lights up whatever a hit is on: a thing glows, a flat square fills with see-through white
+  function showPointedAt(hit) {
+    if (glowing) Models.setGlow(glowing, false);
+    glowing = null;
+    squareMark.visible = false;
+    if (!hit) return;
+    if (hit.thing) {
+      glowing = thingGroups.get(hit.thing.id) || null;
+      if (glowing) Models.setGlow(glowing, true);
+      return;
+    }
+    if (hit.tileX && hit.flat) {
+      const top = game.squareGround(hit.tileX, hit.tileZ);
+      squareMark.position.set(top.x, top.y + 0.06, top.z);
+      squareMark.visible = true;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Absorbing
+  // ---------------------------------------------------------------------------
+
+  // Stops absorbing (the button was let go, or the reticle left the square)
+  function stopAbsorbing() {
+    if (!absorbing) return;
+    absorbing = null;
+    game.stopAbsorb();
+  }
+
+  // Starts absorbing the square under the reticle. Only the ground counts, not the things on it.
+  // quiet = don't show why it didn't work (while sweeping across squares)
+  function absorbUnderReticle(quiet) {
+    const hit = hitUnderReticle();
+    if (!hit) {
+      if (!quiet) showMessage("Point at the ground");
+      return;
+    }
+    if (hit.thing) {
+      if (!quiet) showMessage("Point at the ground under it");
+      return;
+    }
+
+    // Remember this square, so a sweep doesn't ask about it again
+    triedSquare = squareOf(hit);
+    const result = game.absorb({ tileX: hit.tileX, tileZ: hit.tileZ }, hit.point);
+    if (!result.ok) {
+      if (!quiet && result.reason) showMessage(result.reason);
+      return;
+    }
+    absorbing = squareOf(hit);
+  }
+
+  // While the button is held: once the reticle is on the ground of a new square, absorb that one too
+  function sweepOntoNewSquare(hit) {
+    if (!sweeping || absorbing || game.player.dead) return;
+    if (!hit || hit.thing) return;
+    const square = squareOf(hit);
+    if (!square || sameSquare(square, triedSquare)) return;
+    absorbUnderReticle(true);
+  }
+
+  // Ends a hold of the left button: no more sweeping, and absorbing stops
+  function endHold() {
+    sweeping = false;
+    triedSquare = null;
+    stopAbsorbing();
+  }
+
+  // ---------------------------------------------------------------------------
+  // The right-click menu and the level picker
+  // ---------------------------------------------------------------------------
+
+  // Shows the normal mouse pointer while a menu is open, the game is paused or the start card is up
+  function updatePointer() {
+    const pointer = menuOpen !== null || game.paused || !started;
+    document.body.classList.toggle("pointer", pointer);
+    reticle.style.display = game.paused || !started ? "none" : "block";
+  }
+
+  // Closes whichever menu is open, and gives the reticle back to the mouse
+  function closeMenu() {
+    menuBox.hidden = true;
+    pickerBox.hidden = true;
+    menuBox.innerHTML = "";
+    pickerBox.innerHTML = "";
+    menuOpen = null;
+    menuTarget = null;
+    updatePointer();
+  }
+
+  // Adds one button to a menu; enabled = false greys it out
+  function addMenuButton(box, text, enabled, onPick) {
+    const button = document.createElement("button");
+    button.textContent = text;
+    if (!enabled) button.classList.add("off");
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (!enabled) {
+        showMessage("Not enough energy");
+        return;
+      }
+      closeMenu();
+      onPick();
+    });
+    box.appendChild(button);
+  }
+
+  // Shows why an action didn't work
+  function report(result) {
+    if (!result.ok && result.reason) showMessage(result.reason);
+  }
+
+  // Opens the menu beside the reticle with the choices that fit what's under it
+  function openMenu() {
+    closeMenu();
+    const hit = hitUnderReticle();
+    if (!hit) {
+      showMessage("Point at the landscape");
+      return;
+    }
+    const thing = hit.thing || null;
+    const kind = thing ? thing.kind : null;
+
+    // A free robot: offer to move into it. A bare flat square, or a rock: offer to make things on it.
+    const offerMove = kind === "robot" && !thing.owned;
+    const onBareSquare = !thing && hit.tileX && hit.flat;
+    const onRock = !!thing && Rules.Scenery.canStackOn(kind);
+    const offerMake = onBareSquare || onRock;
+
+    // Nothing to offer: say why
+    if (!offerMove && !offerMake) {
+      showMessage(kind ? "Can't stack on a " + (KIND_NAMES[kind] || kind) : "Only on flat squares");
+      return;
+    }
+
+    // The menu's choices
+    const targetOf = thing ? { thing: thing } : { tileX: hit.tileX, tileZ: hit.tileZ };
+    if (offerMove) addMenuButton(menuBox, "Move into robot", true, function () { report(game.transfer(thing)); });
+    if (offerMake) {
+      for (const makeKind of Rules.Energy.MAKEABLE) {
+        const cost = Rules.Energy.valueOf(makeKind);
+        const affordable = Rules.Energy.canAfford(game.player.energy, makeKind);
+        addMenuButton(menuBox, KIND_NAMES[makeKind] + "  (" + cost + ")", affordable, function () { report(game.make(makeKind, targetOf)); });
+      }
+    }
+
+    // Beside the reticle, kept on the screen
+    menuBox.hidden = false;
+    const left = Math.min(mouse.x + 12, window.innerWidth - menuBox.offsetWidth - 4);
+    const top = Math.min(mouse.y + 12, window.innerHeight - menuBox.offsetHeight - 4);
+    menuBox.style.left = left + "px";
+    menuBox.style.top = top + "px";
+    menuOpen = "menu";
+    menuTarget = hit;
+    updatePointer();
+  }
+
+  // Opens the level picker in the middle of the screen: a button for each level reached
+  function openLevelPicker() {
+    closeMenu();
+    const heading = document.createElement("h2");
+    heading.textContent = "PICK A LEVEL";
+    pickerBox.appendChild(heading);
+    for (const number of Rules.Progress.choices(game.best)) {
+      addMenuButton(pickerBox, Rules.Levels.title(number), true, function () {
+        bannerLabel.style.opacity = 0;
+        game.pickLevel(number);
+      });
+    }
+    const note = document.createElement("div");
+    note.className = "note";
+    note.textContent = "Click anywhere else to carry on";
+    pickerBox.appendChild(note);
+    pickerBox.hidden = false;
+    menuOpen = "picker";
+    updatePointer();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pausing
+  // ---------------------------------------------------------------------------
+
+  // Pauses, or carries on if already paused
+  function togglePause() {
+    game.setPaused(!game.paused);
+  }
+
+  // The game was paused or carried on: dim the screen or not, and stop whatever the player was doing
+  function showPaused() {
+    pauseCover.hidden = !game.paused;
+    pauseButton.textContent = game.paused ? "Carry on" : "Pause";
+    if (game.paused) {
+      endHold();
+      if (menuOpen === "menu") closeMenu();
+    } else {
+      pausedByHiding = false;
+    }
+    updatePointer();
+    showWatched();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Looking
+  // ---------------------------------------------------------------------------
+
+  // Turns the view while the reticle is near a screen edge, or an arrow key is held
+  function turn(seconds) {
+    const step = TURN_SPEED * seconds;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const atEdge = mouse.inside;
+    if ((atEdge && mouse.x < w * EDGE) || keys.ArrowLeft) yaw += step;
+    if ((atEdge && mouse.x > w * (1 - EDGE)) || keys.ArrowRight) yaw -= step;
+    if ((atEdge && mouse.y < h * EDGE) || keys.ArrowUp) tilt += step;
+    if ((atEdge && mouse.y > h * (1 - EDGE)) || keys.ArrowDown) tilt -= step;
+    tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, tilt));
+  }
+
+  // Fades absorbed things out, then takes them away
+  function updateFading(seconds) {
+    for (let i = fading.length - 1; i >= 0; i--) {
+      const item = fading[i];
+      item.age += seconds;
+      Models.setOpacity(item.group, Math.max(0, 1 - item.age / FADE_TIME));
+      if (item.age >= FADE_TIME) {
+        scene.remove(item.group);
+        fading.splice(i, 1);
+      }
+    }
+  }
+
+  // Every frame: move the game on, turn, look out from the eyes, move the reticle and light up what it's over
+  let lastTime = performance.now();
+  function frame(now) {
+    const seconds = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+    if (started) game.update(seconds);
+
+    // Watchers turn: every drawn thing takes its thing's facing
+    for (const group of thingGroups.values()) group.rotation.y = group.userData.thing.facing;
+    updateFading(seconds);
+    fireworks.update(seconds);
+
+    // Turn, unless a menu is open or the game is paused
+    if (menuOpen === null && !game.paused && started) turn(seconds);
+
+    // Look out from the eyes
+    if (game.player && game.player.eye) {
+      camera.position.set(game.player.eye.x, game.player.eye.y, game.player.eye.z);
+      camera.rotation.set(tilt, yaw, 0);
+    }
+
+    // The reticle follows the mouse (and stays on the menu's target while the menu is open)
+    if (game.paused || !started) {
+      showPointedAt(null);
+    } else if (menuOpen !== null) {
+      showPointedAt(menuTarget);
+    } else {
+      reticle.style.left = mouse.x + "px";
+      reticle.style.top = mouse.y + "px";
+      const hit = hitUnderReticle();
+      showPointedAt(hit);
+
+      // Absorbing stops as soon as the reticle leaves the square; still holding, the next square is absorbed
+      if (absorbing && !sameSquare(squareOf(hit), absorbing)) stopAbsorbing();
+      sweepOntoNewSquare(hit);
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Input
+  // ---------------------------------------------------------------------------
+
+  const view = $("view");
+
+  // The mouse moving over the window, and leaving it
+  window.addEventListener("mousemove", function (event) {
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+    mouse.inside = true;
+  });
+  document.addEventListener("mouseleave", function () { mouse.inside = false; });
+
+  // Clicks on the view: left absorbs, right opens the menu; with a menu open, any click on the view closes it
+  view.addEventListener("mousedown", function (event) {
+    if (!started) return;
+    if (game.player.dead) {
+      closeMenu();
+      return;
+    }
+    if (menuOpen !== null) {
+      closeMenu();
+      return;
+    }
+    if (game.paused) return;
+    if (event.button === 0) {
+      sweeping = true;
+      triedSquare = null;
+      absorbUnderReticle(false);
+    }
+    if (event.button === 2) openMenu();
+  });
+
+  // Letting go of the left button stops absorbing and sweeping (wherever the mouse is)
+  window.addEventListener("mouseup", function (event) {
+    if (event.button === 0) endHold();
+  });
+
+  // No browser menu on right click
+  window.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+
+  // Keys: P pauses, Escape closes a menu, arrows turn
+  window.addEventListener("keydown", function (event) {
+    if (!started) return;
+    if (event.key === "p" || event.key === "P") {
+      togglePause();
+      return;
+    }
+    if (event.key === "Escape" && menuOpen !== null) closeMenu();
+    if (event.key.indexOf("Arrow") === 0) {
+      keys[event.key] = true;
+      event.preventDefault();
+    }
+  });
+  window.addEventListener("keyup", function (event) { keys[event.key] = false; });
+
+  // Hiding the tab pauses (like Roblox's Esc menu did); coming back carries on if hiding paused it
+  document.addEventListener("visibilitychange", function () {
+    if (!started) return;
+    if (document.hidden && !game.paused) {
+      game.setPaused(true);
+      pausedByHiding = true;
+      return;
+    }
+    if (!document.hidden && pausedByHiding) game.setPaused(false);
+  });
+
+  // The corner buttons
+  $("levels-button").addEventListener("click", function (event) {
+    event.stopPropagation();
+    if (started) openLevelPicker();
+  });
+  pauseButton.addEventListener("click", function (event) {
+    event.stopPropagation();
+    if (started) togglePause();
+  });
+
+  // A click anywhere off an open menu (outside the view, e.g. on the help line) closes it too
+  document.addEventListener("mousedown", function (event) {
+    if (menuOpen === null) return;
+    if (menuBox.contains(event.target) || pickerBox.contains(event.target)) return;
+    if (event.target.closest && event.target.closest("button.corner")) return;
+    if (event.target === view || view.contains(event.target)) return;
+    closeMenu();
+  });
+
+  // The window changing size
+  window.addEventListener("resize", function () {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Start
+  // ---------------------------------------------------------------------------
+
+  // Build the first level behind the start card; Play starts the clock (and lets the browser play sound)
+  game.startLevel(1);
+  showEnergy();
+  updatePointer();
+  $("play").addEventListener("click", function () {
+    $("start").hidden = true;
+    started = true;
+    updatePointer();
+    if (game.best > 1) openLevelPicker();
+    else showBanner(Rules.Levels.title(game.number), WIN, LEVEL_TIME);
+  });
+  requestAnimationFrame(frame);
+
+  // For the tools and tests: the game, and a few screen actions
+  window.Play = {
+    game: game,
+    camera: camera,
+    scene: scene,
+    start: function () { $("play").click(); },
+    look: function (newYaw, newTilt) { yaw = newYaw; tilt = newTilt; },
+    lookAt: lookAt,
+    hitAt: hitAt,
+    openLevelPicker: openLevelPicker,
+  };
+})();

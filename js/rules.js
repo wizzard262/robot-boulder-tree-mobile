@@ -1,0 +1,415 @@
+// Rules: the game's plain-number rules, ported from the Roblox game's shared modules
+// (Energy, Scenery, Guardian, Levels, Pause, Progress, Version). No drawing, so the tests run them in Node.
+(function (root) {
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
+  // ---------------------------------------------------------------------------
+  const Version = {
+    NUMBER: 1,
+    label: function () {
+      return "v" + Version.NUMBER;
+    },
+  };
+
+  // ---------------------------------------------------------------------------
+  // Energy: what each thing is worth when you absorb it, and how much you start with
+  // ---------------------------------------------------------------------------
+  const Energy = {};
+
+  // Energy the player starts each level with
+  Energy.START = 10;
+
+  // What each kind of thing is worth (the Guardian on the top square 5, a lesser sentry 4)
+  Energy.VALUES = { tree: 1, rock: 2, robot: 3, sentry: 4, guardian: 5 };
+
+  // The kinds the player can make, in menu order (never a watcher)
+  Energy.MAKEABLE = ["tree", "rock", "robot"];
+
+  // Energy gained each time a point is drained from a square
+  Energy.POINTS_PER_DRAIN = 1;
+
+  // True if the player can make this kind of thing
+  Energy.canMake = function (kind) {
+    return Energy.MAKEABLE.indexOf(kind) !== -1;
+  };
+
+  // What one thing of this kind is worth; an unknown kind is a bug
+  Energy.valueOf = function (kind) {
+    const value = Energy.VALUES[kind];
+    if (value === undefined) throw new Error("Unknown kind of thing: " + kind);
+    return value;
+  };
+
+  // The new energy total after absorbing one whole thing of this kind
+  Energy.afterAbsorbing = function (energy, kind) {
+    return energy + Energy.valueOf(kind);
+  };
+
+  // The new energy total after draining one point from a square
+  Energy.afterDrainingOnePoint = function (energy) {
+    return energy + Energy.POINTS_PER_DRAIN;
+  };
+
+  // True if there's enough energy to make one thing of this kind (it costs what it's worth)
+  Energy.canAfford = function (energy, kind) {
+    return energy >= Energy.valueOf(kind);
+  };
+
+  // The new energy total after making one thing of this kind; spending more than we have is a bug
+  Energy.afterMaking = function (energy, kind) {
+    if (!Energy.canAfford(energy, kind)) throw new Error("Not enough energy to make a " + kind);
+    return energy - Energy.valueOf(kind);
+  };
+
+  // ---------------------------------------------------------------------------
+  // Scenery: which flat tiles get things, stacking, and draining
+  // ---------------------------------------------------------------------------
+  const Scenery = {};
+
+  // The order kinds are handed tiles in, so the result is the same every time
+  const KIND_ORDER = ["tree", "rock", "robot"];
+
+  // How tall a rock is, in studs: the next thing stacked on it sits this much higher
+  Scenery.ROCK_HEIGHT = 4;
+
+  // What each kind turns into when one point of energy is drained from it (a tree just goes)
+  const DRAINS_TO = { robot: "rock", rock: "tree" };
+
+  // Shuffles a copy of the list with the given random maker, exactly as the Roblox game does
+  function shuffled(list, nextRandom) {
+    const copy = list.slice();
+
+    // Walk back from the end (counting from 1, as the Roblox code does), swapping with a random earlier one
+    for (let i = copy.length; i >= 2; i--) {
+      const j = Math.floor(nextRandom() * i) + 1;
+      const swap = copy[i - 1];
+      copy[i - 1] = copy[j - 1];
+      copy[j - 1] = swap;
+    }
+    return copy;
+  }
+
+  // Places scenery on the flat tiles: each kind gets its share of them, at most one thing per tile
+  Scenery.place = function (flatTiles, shares, nextRandom) {
+    const order = shuffled(flatTiles, nextRandom);
+    let nextTile = 0;
+    const placed = [];
+
+    // For each kind, hand out its share of tiles off the front of the shuffled list
+    for (const kind of KIND_ORDER) {
+      const share = shares[kind] || 0;
+      const wanted = Math.floor(share * flatTiles.length + 0.5);
+      const available = order.length - nextTile;
+      const count = Math.min(wanted, available);
+      for (let n = 0; n < count; n++) {
+        const tile = order[nextTile];
+        placed.push({ kind: kind, x: tile.x, z: tile.z, height: tile.height });
+        nextTile += 1;
+      }
+    }
+    return placed;
+  };
+
+  // True if something can be made on top of this: the bare tile (null) or a rock
+  Scenery.canStackOn = function (topKind) {
+    if (topKind === null || topKind === undefined) return true;
+    return topKind === "rock";
+  };
+
+  // How high above the tile the next thing on this stack would sit (kinds run bottom to top)
+  Scenery.stackHeight = function (kinds) {
+    let height = 0;
+    for (const kind of kinds) {
+      if (kind === "rock") height += Scenery.ROCK_HEIGHT;
+    }
+    return height;
+  };
+
+  // What a thing becomes after one point is drained from it: robot -> rock -> tree -> nothing (null)
+  Scenery.drainedKind = function (kind) {
+    return DRAINS_TO[kind] || null;
+  };
+
+  // A stack after one point is drained from its top thing (kinds bottom to top; a new list comes back)
+  Scenery.drainOnce = function (kinds) {
+    const after = kinds.slice();
+    if (after.length === 0) return after;
+    const becomes = Scenery.drainedKind(after[after.length - 1]);
+    if (becomes === null) after.pop();
+    else after[after.length - 1] = becomes;
+    return after;
+  };
+
+  // The tiles from lowest to highest (tiles as high as each other keep their order); a new list comes back
+  Scenery.lowestFirst = function (tiles) {
+    const indexed = tiles.map(function (tile, index) {
+      return { tile: tile, index: index };
+    });
+    indexed.sort(function (a, b) {
+      if (a.tile.height !== b.tile.height) return a.tile.height - b.tile.height;
+      return a.index - b.index;
+    });
+    return indexed.map(function (entry) {
+      return entry.tile;
+    });
+  };
+
+  // True if a tile is within margin squares of the map's edge
+  Scenery.isNearEdge = function (tile, tileCount, margin) {
+    const nearLowEdge = tile.x <= margin || tile.z <= margin;
+    const nearHighEdge = tile.x > tileCount - margin || tile.z > tileCount - margin;
+    return nearLowEdge || nearHighEdge;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Guardian: the rules for the watchers (the Guardian on the top square, and the lesser sentries)
+  // ---------------------------------------------------------------------------
+  const Guardian = {};
+
+  // How wide his view is (90 degrees), how far he turns each time (an eighth of a circle)
+  Guardian.VIEW_ANGLE = Math.PI / 2;
+  Guardian.TURN_STEP = Math.PI / 4;
+
+  // How long he faces one way before turning, and how long he takes to drain one point, in seconds
+  Guardian.TURN_SECONDS = 30;
+  Guardian.DRAIN_SECONDS = 2;
+
+  // Things worth this much or less are left alone (trees)
+  Guardian.LEAVES_WORTH = 1;
+
+  // How far (in studs) above its square's ground a thing's foot must be to count as up on rocks
+  Guardian.UP_ON_ROCKS_STUDS = 0.5;
+
+  // A little slack for rounding, so a thing exactly on the edge of his view counts as in it
+  const SLACK = 1e-9;
+
+  // True if a kind of thing is a watcher
+  Guardian.isWatcher = function (kind) {
+    return kind === "guardian" || kind === "sentry";
+  };
+
+  // Who the player is told is watching: the Guardian if he's one of them, otherwise a sentry
+  Guardian.watcherName = function (kinds) {
+    if (kinds.indexOf("guardian") !== -1) return "THE GUARDIAN";
+    return "A SENTRY";
+  };
+
+  // Which way he looks for a facing, as x and z. Facing 0 looks along -Z, the way every model faces.
+  Guardian.lookDirection = function (facing) {
+    return { x: -Math.sin(facing), z: -Math.cos(facing) };
+  };
+
+  // The facing that looks along the direction dx, dz
+  Guardian.facingToward = function (dx, dz) {
+    return Math.atan2(-dx, -dz);
+  };
+
+  // True if something dx, dz away from him (flat on the ground) is inside his view cone
+  Guardian.inView = function (facing, dx, dz) {
+    const distance = Math.sqrt(dx * dx + dz * dz);
+    if (distance < 1e-6) return false;
+    const look = Guardian.lookDirection(facing);
+    const lineUp = (dx * look.x + dz * look.z) / distance;
+    return lineUp >= Math.cos(Guardian.VIEW_ANGLE / 2) - SLACK;
+  };
+
+  // Rounds a facing to the nearest eighth of a circle
+  Guardian.roundToStep = function (facing) {
+    return Math.floor(facing / Guardian.TURN_STEP + 0.5) * Guardian.TURN_STEP;
+  };
+
+  // The eighth-of-a-circle facing that looks away from something dx, dz from him
+  Guardian.facingAwayFrom = function (dx, dz) {
+    return Guardian.roundToStep(Guardian.facingToward(-dx, -dz));
+  };
+
+  // His facing after one turn; direction is 1 (anticlockwise seen from above) or -1 (clockwise)
+  Guardian.turned = function (facing, direction) {
+    return facing + direction * Guardian.TURN_STEP;
+  };
+
+  // Which way he turns this level, from a random number between 0 and 1
+  Guardian.turnDirection = function (randomNumber) {
+    return randomNumber < 0.5 ? -1 : 1;
+  };
+
+  // True if he drains a thing worth this much (rocks and robots yes, trees no)
+  Guardian.wantsToDrain = function (worth) {
+    return worth > Guardian.LEAVES_WORTH;
+  };
+
+  // True if it's time to turn: long enough facing this way, and nothing left in view worth draining
+  Guardian.shouldTurn = function (secondsSinceTurn, hasWork) {
+    if (hasWork) return false;
+    return secondsSinceTurn >= Guardian.TURN_SECONDS;
+  };
+
+  // Drains one point from the player: their new energy, whether a point was taken, and whether they're absorbed
+  Guardian.drainPlayer = function (energy) {
+    if (energy <= 0) return { energy: 0, taken: false, absorbed: true };
+    const after = energy - 1;
+    return { energy: after, taken: true, absorbed: after <= 0 };
+  };
+
+  // True if a kind blocks the watchers' sight with a box filling its whole square
+  Guardian.blocksSight = function (kind) {
+    return kind === "tree" || kind === "rock" || kind === "robot";
+  };
+
+  // True if a thing stands up on rocks rather than on its square's ground
+  Guardian.isUpOnRocks = function (footY, groundY) {
+    return footY - groundY >= Guardian.UP_ON_ROCKS_STUDS;
+  };
+
+  // Picks one item from a list at random (nextRandom gives 0 to 1); null for an empty list
+  Guardian.pickOne = function (list, nextRandom) {
+    if (list.length === 0) return null;
+    const index = Math.floor(nextRandom() * list.length);
+    return list[Math.min(index, list.length - 1)];
+  };
+
+  // ---------------------------------------------------------------------------
+  // Levels: the eight landscapes, each harder than the last
+  // ---------------------------------------------------------------------------
+  const Levels = {};
+
+  // The levels, easiest first (the same seeds as the Roblox game, so the same landscapes)
+  Levels.LIST = [
+    { number: 1, seed: 2026, maxHeight: 20, trees: 0.30, sentries: 0 },
+    { number: 2, seed: 1066, maxHeight: 21, trees: 0.27, sentries: 0 },
+    { number: 3, seed: 1815, maxHeight: 22, trees: 0.25, sentries: 1 },
+    { number: 4, seed: 1969, maxHeight: 23, trees: 0.23, sentries: 1 },
+    { number: 5, seed: 2112, maxHeight: 24, trees: 0.21, sentries: 2 },
+    { number: 6, seed: 8086, maxHeight: 25, trees: 0.19, sentries: 2 },
+    { number: 7, seed: 6502, maxHeight: 26, trees: 0.17, sentries: 3 },
+    { number: 8, seed: 1984, maxHeight: 28, trees: 0.15, sentries: 3 },
+  ];
+  Levels.COUNT = Levels.LIST.length;
+
+  // A sentry stands at least this many squares from the Guardian and every other sentry, and this far from the edge
+  Levels.SENTRY_APART = 6;
+  Levels.SENTRY_EDGE_MARGIN = 2;
+
+  // The level with this number; an unknown number is a bug
+  Levels.get = function (number) {
+    const level = Levels.LIST[number - 1];
+    if (!level) throw new Error("No level " + number);
+    return level;
+  };
+
+  // The number of the level after this one, or null after the last
+  Levels.nextAfter = function (number) {
+    if (number >= Levels.COUNT) return null;
+    return number + 1;
+  };
+
+  // How far apart two squares are, counting a diagonal step as one
+  function squaresApart(ax, az, bx, bz) {
+    return Math.max(Math.abs(ax - bx), Math.abs(az - bz));
+  }
+
+  // Picks the sentries' squares: the highest flat squares, spread out, away from the Guardian and the edge
+  Levels.sentrySquares = function (flatTiles, tileCount, targetX, targetZ, count) {
+    // Highest first; as high as each other, nearest the corner first
+    const order = flatTiles.slice().sort(function (a, b) {
+      if (a.height !== b.height) return b.height - a.height;
+      if (a.x !== b.x) return a.x - b.x;
+      return a.z - b.z;
+    });
+
+    // For each square, take it if it fits, until there are enough
+    const picked = [];
+    for (const tile of order) {
+      if (picked.length >= count) break;
+      const isTarget = tile.x === targetX && tile.z === targetZ;
+      const nearEdge = Scenery.isNearEdge(tile, tileCount, Levels.SENTRY_EDGE_MARGIN);
+      const farFromGuardian = squaresApart(tile.x, tile.z, targetX, targetZ) >= Levels.SENTRY_APART;
+      const farFromOthers = picked.every(function (other) {
+        return squaresApart(tile.x, tile.z, other.x, other.z) >= Levels.SENTRY_APART;
+      });
+      if (!isTarget && !nearEdge && farFromGuardian && farFromOthers) picked.push(tile);
+    }
+    return picked;
+  };
+
+  // The words shown when a level starts, e.g. "LEVEL 3 OF 8: 1 SENTRY"
+  Levels.title = function (number) {
+    const level = Levels.get(number);
+    const words = "LEVEL " + number + " OF " + Levels.COUNT;
+    if (level.sentries === 1) return words + ": 1 SENTRY";
+    if (level.sentries > 1) return words + ": " + level.sentries + " SENTRIES";
+    return words;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Pause: a game clock that stops while the game is paused
+  // ---------------------------------------------------------------------------
+  const Pause = {};
+
+  // A new clock, running
+  Pause.newClock = function () {
+    return { pausedSince: null, pausedTotal: 0 };
+  };
+
+  // True while the clock is stopped
+  Pause.isPaused = function (clock) {
+    return clock.pausedSince !== null;
+  };
+
+  // Stops or starts the clock at real time now; asking for what it already is changes nothing
+  Pause.setPaused = function (clock, paused, now) {
+    if (paused) {
+      if (clock.pausedSince === null) clock.pausedSince = now;
+      return;
+    }
+    if (clock.pausedSince !== null) {
+      clock.pausedTotal += now - clock.pausedSince;
+      clock.pausedSince = null;
+    }
+  };
+
+  // The game time at real time now: real time less every pause (the current one too)
+  Pause.gameTime = function (clock, now) {
+    const current = clock.pausedSince !== null ? now - clock.pausedSince : 0;
+    return now - clock.pausedTotal - current;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Progress: the highest level reached, kept between visits
+  // ---------------------------------------------------------------------------
+  const Progress = {};
+
+  // True if a value is a whole level number we have
+  function isLevelNumber(value) {
+    return typeof value === "number" && value === Math.floor(value) && value >= 1 && value <= Levels.COUNT;
+  }
+
+  // The highest level reached, from what was saved; nothing saved (or anything odd) means level 1
+  Progress.fromSaved = function (saved) {
+    const number = typeof saved === "string" && saved.trim() !== "" ? Number(saved) : saved;
+    return isLevelNumber(number) ? number : 1;
+  };
+
+  // The highest level reached once the player has got to a level (never goes down)
+  Progress.afterReaching = function (best, level) {
+    return Math.min(Math.max(best, level), Levels.COUNT);
+  };
+
+  // True if a player whose highest level is best may pick this level
+  Progress.canPick = function (best, level) {
+    return isLevelNumber(level) && level <= best;
+  };
+
+  // The levels the player can pick, in order: 1 up to the highest reached
+  Progress.choices = function (best) {
+    const list = [];
+    for (let level = 1; level <= Progress.fromSaved(best); level++) list.push(level);
+    return list;
+  };
+
+  const Rules = { Version, Energy, Scenery, Guardian, Levels, Pause, Progress };
+  if (typeof module !== "undefined" && module.exports) module.exports = Rules;
+  else root.Rules = Rules;
+})(this);
