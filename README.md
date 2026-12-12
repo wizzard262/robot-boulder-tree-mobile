@@ -6,6 +6,6 @@ A browser game in the style of the 1980s classic *The Sentinel*, ported from our
 
 - Play: open `index.html` (it runs straight from the file), or https://wizzard262.github.io/robot-boulder-tree-mobile/
 - 25 levels from easy to hard; level 1 is a tutorial with the Guardian asleep
-- On a phone (held sideways): drag the landscape to look round, hold **ABSORB** to absorb the square under the cross, tap **MAKE** to make things or move into a robot
+- On a phone (held sideways): drag the landscape (or hold **LOOK**, bottom left) to look round, hold **ABSORB** to absorb the square under the cross, tap **TREE**, **ROCK** or **ROBOT** to make one there, **TRANSFER** to move into the robot on it. Far-off or edge-on squares show magnified in the middle. **Pause** (top right) lets you change level
 - Hold the left button on a square's ground to absorb; right click to make a tree, boulder or robot, or to move into a robot; screen edges or arrow keys to turn; P to pause
 - Tests: `node tests/rules.test.js`, `node tests/landscape.test.js`, `node tests/game.test.js`, `node tests/touch.test.js`

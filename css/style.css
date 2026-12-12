@@ -27,7 +27,7 @@ body.pointer #view { cursor: default; }
 #watched.on { animation: pulse 1s steps(1) infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
 #banner { top: 30%; left: 0; right: 0; font-size: 48px; transition: opacity 1s; }
-#help { bottom: 12px; left: 220px; right: 70px; font-size: 14px; }
+#help { bottom: 12px; left: 12px; right: 70px; font-size: 14px; }
 #version { bottom: 6px; right: 8px; font-size: 12px; opacity: 0.7; }
 
 /* Level 1's tutorial: the next step, top left */
@@ -85,7 +85,17 @@ body.pointer #view { cursor: default; }
 .box button.off { background: #2d2d3c; color: #82828c; cursor: not-allowed; }
 
 /* The Levels and Pause buttons, bottom left, above the pause cover */
-button.corner { position: fixed; bottom: 12px; width: 90px; height: 28px; font-size: 14px; z-index: 16; }
+button.corner { position: fixed; top: 8px; right: 8px; width: 90px; height: 28px; font-size: 14px; z-index: 16; }
+
+/* Change level, under the words on the pause cover */
+#pause-cover .actions { position: absolute; top: calc(40% + 120px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: auto; }
+#pause-cover .actions button { font: 800 16px "Segoe UI", Arial, sans-serif; color: #fff; background: #3a3a6a; border: 2px solid rgba(255,255,255,0.8); padding: 8px 22px; cursor: pointer; }
+#pause-cover .actions button:hover { background: #50508c; }
+
+/* The magnifier's frame: a white edge round the magnified middle of the screen, its strength in the corner */
+#lens { position: fixed; border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,0,0,0.6); border-radius: 8px; pointer-events: none; z-index: 5; box-sizing: border-box; }
+#lens[hidden] { display: none; }
+#lens .zoom { position: absolute; top: 4px; left: 8px; font-weight: 800; font-size: 14px; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
 
 /* While paused the whole screen dims, with PAUSED in the middle */
 #pause-cover { inset: 0; background: rgba(0,0,0,0.45); z-index: 14; }
@@ -135,14 +145,27 @@ body.touch button.touch-only { display: flex; }
 .touch-button small { font-size: 11px; font-weight: 700; opacity: 0.8; }
 #absorb-button { right: 18px; background: rgba(200,60,50,0.75); }
 #absorb-button.held { background: rgba(255,110,90,0.95); transform: scale(0.94); }
-#make-button { right: 124px; bottom: 30px; width: 76px; height: 76px; background: rgba(60,60,110,0.8); }
-#make-button:active { background: rgba(80,80,140,0.95); }
+
+/* The build buttons in a row along the bottom, ending beside ABSORB; greyed out when they can't be used on the square under the cross */
+#build-bar { position: fixed; right: 124px; bottom: 14px; gap: 8px; z-index: 12; }
+body.touch #build-bar { display: flex; }
+#build-bar .build { width: 82px; height: 58px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.85); background: rgba(60,60,110,0.8); color: #fff; font: 800 14px "Segoe UI", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+#build-bar .build small { font-size: 11px; font-weight: 700; opacity: 0.8; }
+#build-bar #transfer-button { width: 96px; background: rgba(40,110,80,0.85); }
+#build-bar .build.off { opacity: 0.4; }
+#build-bar .build:active:not(.off) { transform: scale(0.94); }
+
+/* The LOOK pad, bottom left: a ring with a knob that follows the thumb */
+#look-pad { position: fixed; left: 18px; bottom: 18px; width: 104px; height: 104px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.7); background: rgba(20,20,40,0.35); z-index: 12; touch-action: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+#look-pad .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255,255,255,0.75); box-shadow: 0 2px 6px rgba(0,0,0,0.5); pointer-events: none; }
+#look-pad small { position: absolute; left: 0; right: 0; top: -18px; text-align: center; color: #fff; font: 800 11px "Segoe UI", Arial, sans-serif; text-shadow: 0 0 3px #000; pointer-events: none; }
+#look-pad.held { background: rgba(60,60,110,0.55); }
 
 /* Bigger corner buttons and menu buttons for fingers; the help line sits between the corner and thumb buttons */
 body.touch button.corner { height: 40px; font-size: 15px; }
 body.touch .box button { height: 42px; font-size: 17px; }
 body.touch #menu { width: 200px; }
-body.touch #help { left: 220px; right: 230px; font-size: 12px; }
+body.touch #help { left: 140px; right: 520px; font-size: 12px; }
 
 /* Phones held upright are asked to turn sideways */
 #turn { display: none; position: fixed; inset: 0; z-index: 50; background: #141428; color: #e2d65c; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font: 800 22px "Segoe UI", Arial, sans-serif; padding: 20px; }

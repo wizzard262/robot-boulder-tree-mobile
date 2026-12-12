@@ -27,3 +27,11 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: expand it to 25 levels, from easy to harder, and make level 1 a tutorial
 - Built (v3): level 1 is a gentle landscape with the Guardian asleep and a six-step guide in a box top left (mouse or touch words, ticked off in any order); levels 2 to 25 rise in hill height, lose trees, gain sentries (up to 6) and watchers turn more often (30 down to 16 seconds)
 - Assumptions: the Guardian sleeps on the tutorial so nothing can go wrong while learning; the old eight levels' seeds are kept where they fit the curve; the new seeds were picked so the climb grows; saved progress has its own key (both versions live on the same github.io address, so the computer version's best level no longer carries over)
+
+## 5. Edge turning, a magnifier, build buttons, LOOK pad, pause top right (2026-12-12)
+
+- Steve: on the phone, at the edges of the screen (about 15%) the view must carry on turning. In the distance we can't see anything: where something is a long way off, magnify the middle of the screen (about half its area); the same where a square is a very thin line because we're level with it, even if it's close
+- Steve: pointing at the ground, rocks or robot of a square with a robot on it should allow transfer to that robot. Buttons along the bottom: tree, rock, robot, transfer, then absorb. Pause top right, and on pause we can change level
+- Steve: also a scroll-around button bottom left
+- Built (v4): a finger held in the edge band keeps turning; the LOOK pad bottom left (a joystick); the magnifier opens by itself (×2 to ×5) when the square under the cross looks smaller than 36 px on its narrow side; TREE, ROCK, ROBOT, TRANSFER and ABSORB along the bottom, greyed out when they can't be used; TRANSFER from the robot's square; Pause top right with Change level on the pause cover
+- Assumptions: edge turning carries on the drag's direction and only counts once the finger has been clear of that edge; the LOOK pad turns like a joystick (push right = turn right), the opposite way to dragging the landscape; the magnifier is phone only and steps in whole numbers so it doesn't wobble; the computer version also gets Pause top right and Change level in the pause

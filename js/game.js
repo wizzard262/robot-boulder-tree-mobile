@@ -133,6 +133,24 @@
     return Geometry.tileTop(x, z, shape.height);
   };
 
+  // What can be done on a square, for the phone's buttons and the right-click menu:
+  //   robot: the free robot standing on it (pointing at its ground, a rock under it or the robot itself all count), or null
+  //   canMake: true if something could be made there (a flat square with bare ground or a rock on top)
+  // Whether the player can see it, and has the energy, is checked when they act.
+  Game.prototype.choicesOn = function (x, z) {
+    // No square (the sky, or the landscape's edge walls): nothing to do
+    if (!x || !z) return { robot: null, canMake: false };
+
+    // A robot can only ever be the top thing (nothing stacks on robots); the player's own body doesn't count
+    const top = this.topOn(x, z);
+    const robot = top && top.kind === "robot" && !top.owned ? top : null;
+
+    // Things can be made on a flat square's bare ground or on a rock
+    const flat = this.shapeOf(x, z).flat;
+    const canMake = flat && Scenery.canStackOn(top ? top.kind : null);
+    return { robot: robot, canMake: canMake };
+  };
+
   // Where the next thing on a square would stand (the ground, or the top of the rocks on it); null on a slope
   Game.prototype.standingPoint = function (x, z) {
     const ground = this.squareGround(x, z);

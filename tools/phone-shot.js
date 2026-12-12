@@ -38,7 +38,9 @@ const PHONE = { width: 844, height: 390 };
   await page.waitForTimeout(1500);
   await shot("level-1");
   report(await page.evaluate(() => Play.touchMode()), "phone controls are on");
-  report(await page.isVisible("#absorb-button") && await page.isVisible("#make-button"), "ABSORB and MAKE buttons show");
+  report(await page.isVisible("#absorb-button") && await page.isVisible("#transfer-button") && await page.isVisible("#look-pad"), "ABSORB, TREE/ROCK/ROBOT/TRANSFER and LOOK show");
+  const pauseBox = await page.locator("#pause-button").boundingBox();
+  report(pauseBox && pauseBox.x > PHONE.width - 150 && pauseBox.y < 60, "Pause is top right");
   const tutorialStep = async () => (await page.textContent("#tutorial .count")) + " | " + (await page.textContent("#tutorial .step"));
   const firstStep = await tutorialStep();
   report(await page.isVisible("#tutorial") && firstStep.includes("STEP 1 OF 6") && firstStep.includes("drag"), "level 1 shows the tutorial's first step in touch words: " + firstStep);
@@ -52,6 +54,54 @@ const PHONE = { width: 844, height: 390 };
   report(after.yaw > before.yaw + 0.1, "dragging right turned the view left: yaw " + before.yaw.toFixed(2) + " -> " + after.yaw.toFixed(2));
   report(await page.evaluate(() => Play.game.player.energy) === 10 && !(await page.textContent("#message")), "a drag absorbs nothing by itself");
   await shot("dragged");
+
+  // A drag that ends held at the right edge keeps turning while the finger rests there
+  await finger("touchStart", [{ x: 500, y: 200, id: 1 }]);
+  for (let step = 1; step <= 10; step++) await finger("touchMove", [{ x: 500 + step * 33, y: 200, id: 1 }]);
+  const atEdge = await page.evaluate(() => Play.looking().yaw);
+  await page.waitForTimeout(1000);
+  const heldEdge = await page.evaluate(() => Play.looking().yaw);
+  await finger("touchEnd", []);
+  report(heldEdge > atEdge + 0.3, "a finger held at the right edge keeps turning: yaw " + atEdge.toFixed(2) + " -> " + heldEdge.toFixed(2));
+
+  // A finger held still in the middle doesn't turn
+  await finger("touchStart", [{ x: 422, y: 195, id: 1 }]);
+  const stillBefore = await page.evaluate(() => Play.looking().yaw);
+  await page.waitForTimeout(600);
+  const stillAfter = await page.evaluate(() => Play.looking().yaw);
+  await finger("touchEnd", []);
+  report(Math.abs(stillAfter - stillBefore) < 0.001, "a finger held still in the middle doesn't turn: yaw " + stillBefore.toFixed(3) + " -> " + stillAfter.toFixed(3));
+
+  // The LOOK pad held and pushed right turns right (yaw goes down)
+  const pad = await page.locator("#look-pad").boundingBox();
+  const padX = pad.x + pad.width / 2;
+  const padY = pad.y + pad.height / 2;
+  await finger("touchStart", [{ x: padX, y: padY, id: 3 }]);
+  await finger("touchMove", [{ x: padX + pad.width / 2, y: padY, id: 3 }]);
+  const padBefore = await page.evaluate(() => Play.looking().yaw);
+  await page.waitForTimeout(800);
+  await shot("look-pad");
+  const padAfter = await page.evaluate(() => Play.looking().yaw);
+  await finger("touchEnd", []);
+  report(padAfter < padBefore - 0.3, "LOOK pushed right turns right: yaw " + padBefore.toFixed(2) + " -> " + padAfter.toFixed(2));
+
+  // The magnifier: on for a far-off square, off for one close by
+  const farAndNear = await page.evaluate(() => {
+    const g = Play.game;
+    const eye = g.player.eye;
+    const flats = g.flatTiles.map(t => ({ t: t, ground: g.squareGround(t.x, t.z) })).filter(f => f.ground);
+    const far = flats.reduce((a, b) => (Math.hypot(b.ground.x - eye.x, b.ground.z - eye.z) > Math.hypot(a.ground.x - eye.x, a.ground.z - eye.z) ? b : a));
+    return { far: far.ground };
+  });
+  await page.evaluate(spot => Play.lookAt(spot), farAndNear.far);
+  await page.waitForTimeout(800);
+  const farLens = await page.evaluate(() => Play.lens());
+  await shot("magnified");
+  report(farLens.showing && farLens.wanted >= 2, "the magnifier opens for a far-off square: " + JSON.stringify(farLens));
+  await page.evaluate(() => Play.look(Play.looking().yaw, -1.3));
+  await page.waitForTimeout(800);
+  const nearLens = await page.evaluate(() => Play.lens());
+  report(!nearLens.showing, "looking down at the ground close by: no magnifier " + JSON.stringify(nearLens));
   const secondStep = await tutorialStep();
   report(secondStep.includes("STEP 2 OF 6") && secondStep.includes("ABSORB"), "looking around ticks off step 1: " + secondStep);
 
@@ -92,48 +142,55 @@ const PHONE = { width: 844, height: 390 };
     report(energyAfter === energyBefore + 1, "holding ABSORB took the tree: energy " + energyBefore + " -> " + energyAfter + (said ? " (said: " + said + ")" : ""));
     report(!(await page.getAttribute("#absorb-button", "class")).includes("held"), "letting go of ABSORB lets the button go");
     const thirdStep = await tutorialStep();
-    report(thirdStep.includes("STEP 3 OF 6") && thirdStep.includes("MAKE"), "absorbing a tree ticks off step 2: " + thirdStep);
+    report(thirdStep.includes("STEP 3 OF 6") && thirdStep.includes("ROBOT"), "absorbing a tree ticks off step 2: " + thirdStep);
   }
 
-  // Tap MAKE with the cross on the now bare square: the make menu; pick Tree
+  // The cross on the now bare square: ROBOT is greyed out (energy 1), TREE isn't; tap TREE
   if (pointed) {
-    await page.tap("#make-button");
-    await page.waitForTimeout(500);
-    await shot("menu");
-    report(await page.isVisible("#menu"), "MAKE opens the menu");
-    await page.tap("#menu button:nth-child(1)");
+    await page.waitForTimeout(300);
+    const treeOff = await page.getAttribute('#build-bar [data-kind="tree"]', "class");
+    const robotOff = await page.getAttribute('#build-bar [data-kind="robot"]', "class");
+    const transferOff = await page.getAttribute("#transfer-button", "class");
+    report(!treeOff.includes("off") && !robotOff.includes("off") && transferOff.includes("off"), "on bare ground with 11 energy: TREE and ROBOT ready, TRANSFER greyed out (no robot there)");
+    await page.tap('#build-bar [data-kind="tree"]');
     await page.waitForTimeout(500);
     const top = await page.evaluate(spot => { const t = Play.game.topOn(spot.x, spot.z); return t ? t.kind : null; }, pointed);
-    report(top === "tree", "picking Tree made a tree there: " + top);
+    report(top === "tree", "TREE made a tree there: " + top);
     await shot("made-tree");
     report((await tutorialStep()).includes("STEP 3 OF 6"), "making a tree is not making a robot: still step 3");
+
+    // With too little energy ROBOT greys out
+    await page.evaluate(() => { Play.game.player.energy = 2; });
+    await page.waitForTimeout(200);
+    const robotPoor = await page.getAttribute('#build-bar [data-kind="robot"]', "class");
+    report(robotPoor.includes("off"), "with 2 energy ROBOT is greyed out");
+
+    // Absorb it back, make a robot there, and TRANSFER from its ground (the cross still on the ground, not the robot)
+    await page.evaluate(spot => {
+      const g = Play.game;
+      g.drainTop(spot.x, spot.z);
+      g.player.energy = 10;
+      g.make("robot", { tileX: spot.x, tileZ: spot.z });
+      const ground = g.squareGround(spot.x, spot.z);
+      const offsets = [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]];
+      for (const [ox, oz] of offsets) {
+        Play.lookAt({ x: ground.x + ox, y: ground.y, z: ground.z + oz });
+        const look = Play.looking();
+        Play.camera.rotation.set(look.tilt, look.yaw, 0);
+        Play.camera.updateMatrixWorld();
+        const middle = Play.hitAt(window.innerWidth / 2, window.innerHeight / 2);
+        if (middle && !middle.thing && middle.tileX === spot.x) return;
+      }
+    }, pointed);
+    await page.waitForTimeout(400);
+    const transferReady = !(await page.getAttribute("#transfer-button", "class")).includes("off");
+    report(transferReady, "with the cross on a robot's square, TRANSFER is ready");
+    await page.tap("#transfer-button");
+    await page.waitForTimeout(600);
+    const inIt = await page.evaluate(spot => { const t = Play.game.topOn(spot.x, spot.z); return !!t && t.owned; }, pointed);
+    report(inIt, "TRANSFER moved into the robot on that square");
+    await shot("transferred");
   }
-
-  // A tap on the view closes an open menu without absorbing
-  await page.tap("#make-button");
-  await page.waitForTimeout(300);
-  const energyBeforeTap = await page.evaluate(() => Play.game.player.energy);
-  await page.touchscreen.tap(150, 200);
-  await page.waitForTimeout(300);
-  const menuClosed = !(await page.isVisible("#menu"));
-  const energyAfterTap = await page.evaluate(() => Play.game.player.energy);
-  report(menuClosed && energyAfterTap === energyBeforeTap, "a tap on the view closes the menu and absorbs nothing");
-
-  // The level picker fits the short screen
-  await page.tap("#levels-button");
-  await page.waitForTimeout(400);
-  await shot("levels");
-  const picker = await page.locator("#picker").boundingBox();
-  report(picker && picker.y >= 0 && picker.y + picker.height <= PHONE.height, "level picker fits the screen");
-  await page.touchscreen.tap(100, 100);
-  await page.waitForTimeout(300);
-
-  // Pause shows the touch words
-  await page.tap("#pause-button");
-  await page.waitForTimeout(400);
-  await shot("paused");
-  report(await page.isVisible("#pause-cover .touch-only") && !(await page.isVisible("#pause-cover .mouse-only")), "pause shows the touch words");
-  await page.tap("#pause-button");
 
   // Finish the tutorial by hand (Guardian absorbed, a robot on his square, moved in): well done, then level 2
   await page.evaluate(() => {
@@ -151,6 +208,21 @@ const PHONE = { width: 844, height: 390 };
   await page.waitForTimeout(8000);
   const levelNow = await page.evaluate(() => Play.game.number);
   report(levelNow === 2 && await page.isVisible("#tutorial"), "level 2 follows, with the well-done words still up for a while (level " + levelNow + ")");
+
+  // Pause (top right) shows the touch words and Change level; the level picker fits the short screen
+  await page.tap("#pause-button");
+  await page.waitForTimeout(400);
+  await shot("paused");
+  report(await page.isVisible("#pause-cover .touch-only") && !(await page.isVisible("#pause-cover .mouse-only")), "pause shows the touch words");
+  report(await page.isVisible("#levels-button"), "pause shows Change level");
+  await page.tap("#levels-button");
+  await page.waitForTimeout(400);
+  await shot("levels");
+  const picker = await page.locator("#picker").boundingBox();
+  report(picker && picker.y >= 0 && picker.y + picker.height <= PHONE.height, "level picker opens over the pause and fits the screen");
+  await page.tap("#picker button");
+  await page.waitForTimeout(600);
+  report(!(await page.evaluate(() => Play.game.paused)) && !(await page.isVisible("#pause-cover")), "picking a level carries on playing");
 
   // Held upright: asked to turn sideways
   await page.setViewportSize({ width: 390, height: 844 });

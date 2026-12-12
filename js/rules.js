@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 3,
+    NUMBER: 4,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -378,7 +378,7 @@
     {
       done: "looked",
       mouse: "Look around: push the pointer to a screen edge, or use the arrow keys",
-      touch: "Look around: drag the landscape with one finger",
+      touch: "Look around: drag the landscape with one finger, or hold LOOK (bottom left) and push it",
     },
     {
       done: "absorbedTree",
@@ -388,12 +388,12 @@
     {
       done: "madeRobot",
       mouse: "Right click a flat square higher up and pick Robot (costs 3)",
-      touch: "Put the cross on a flat square higher up, tap MAKE and pick Robot (costs 3)",
+      touch: "Put the cross on a flat square higher up and tap ROBOT (costs 3)",
     },
     {
       done: "moved",
       mouse: "Right click your new robot and pick Move into robot. You look out from up there now",
-      touch: "Put the cross on your new robot, tap MAKE and pick Move into robot. You look out from up there now",
+      touch: "Put the cross on your new robot (or its square) and tap TRANSFER. You look out from up there now",
     },
     {
       done: "absorbedGuardian",
@@ -403,7 +403,7 @@
     {
       done: "won",
       mouse: "Make a robot on his square and move into it to finish",
-      touch: "Make a robot on his square and move into it to finish",
+      touch: "Tap ROBOT on his square, then TRANSFER into it to finish",
     },
   ];
   Tutorial.COUNT = Tutorial.STEPS.length;

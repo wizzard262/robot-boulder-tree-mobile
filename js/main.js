@@ -6,9 +6,12 @@
 //   top down. Letting go stops it. Keep holding and sweep onto another square: that one is absorbed next.
 //   Right click: a menu. On a square or rock: make a tree, rock or robot. On a robot: move into it.
 //   P or the Pause button pauses; hiding the tab pauses too, and coming back carries on.
-//   Levels button: pick any level up to the highest reached (kept in the browser between visits).
-// On a phone (a touch screen): drag the landscape to look round; the reticle stays in the middle.
-//   Hold ABSORB to absorb the square under it (drag with another finger to sweep); MAKE opens the menu.
+//   Pause (top right), then Change level: pick any level up to the highest reached (kept in the browser between visits).
+// On a phone (a touch screen): drag the landscape to look round (held near a screen edge it keeps turning),
+//   or hold the LOOK pad bottom left and push it; the reticle stays in the middle.
+//   Hold ABSORB to absorb the square under it (drag with another finger to sweep). TREE, ROCK, ROBOT and
+//   TRANSFER along the bottom act on the square under the reticle, greyed out when they can't.
+//   A square that looks tiny (far off, or edge-on) is shown magnified in the middle of the screen.
 (function () {
   "use strict";
 
@@ -38,7 +41,7 @@
   const HELP_TEXT = "Hold left button on the ground: absorb (keep holding and sweep to the next square) · Right click: make, or move into a robot · Screen edges or arrow keys: turn · P: pause · Stay out of the hatched views";
 
   // The help line and the level picker's note on a phone
-  const HELP_TOUCH = "Drag: look round · Hold ABSORB: absorb the square under the cross (drag to sweep) · MAKE: make, or move into a robot · Stay out of the hatched views";
+  const HELP_TOUCH = "Drag or LOOK: look round · Hold ABSORB: absorb the square under the cross · TREE, ROCK, ROBOT, TRANSFER: on the square under the cross";
   const PICKER_NOTE = "Click anywhere else to carry on";
   const PICKER_NOTE_TOUCH = "Tap anywhere else to carry on";
 
@@ -65,6 +68,12 @@
   const pickerBox = $("picker");
   const pauseCover = $("pause-cover");
   const pauseButton = $("pause-button");
+  const lensBox = $("lens");
+  const lensLabel = lensBox.querySelector(".zoom");
+  const lookPad = $("look-pad");
+  const lookKnob = lookPad.querySelector(".knob");
+  const transferButton = $("transfer-button");
+  const buildButtons = Array.prototype.slice.call(document.querySelectorAll("#build-bar .build[data-kind]"));
   $("version").textContent = Rules.Version.label();
 
   // ---------------------------------------------------------------------------
@@ -81,6 +90,10 @@
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
   camera.rotation.order = "YXZ";
+
+  // The magnifier's camera: the same eyes, zoomed in, drawn into the middle of the screen on a phone
+  const lensCamera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
+  lensCamera.rotation.order = "YXZ";
 
   // Light: soft light from everywhere, and the sun from the side the lit slopes face
   scene.add(new THREE.HemisphereLight(0xdfeaff, 0x404050, 0.55));
@@ -143,8 +156,15 @@
 
   // Phone controls: on for a touch screen, and whenever a finger touches; a real mouse moving turns them off.
   // dragFinger is the finger turning the view: its id and where it was last.
+  // dragFinger also has armed: which screen edges it may keep turning from (see Touch.armEdges).
+  // lookFinger is the finger on the LOOK pad: its id, the pad's middle, and how hard it's pushed.
   let touchMode = false;
   let dragFinger = null;
+  let lookFinger = null;
+
+  // The magnifier: how strong it is now (1 = off, eased towards the wanted strength) and the wanted strength
+  let lensZoom = 1;
+  let lensWanted = 1;
 
   // Level 1's tutorial: which steps are done (null on other levels), how far the player has turned so far,
   // which way they last faced, whether the tutorial was just finished, and the timer that hides its last words
@@ -403,7 +423,7 @@
         break;
       case "finished":
         showBanner("ALL LEVELS DONE!", WIN, null);
-        helpLabel.textContent = "You beat every level. Pick Levels (bottom left) to play any of them again";
+        helpLabel.textContent = "You beat every level. Pause (top right), then Change level, to play any of them again";
         break;
       case "level":
         showBanner(event.title, WIN, LEVEL_TIME);
@@ -588,24 +608,24 @@
       showMessage("Point at the landscape");
       return;
     }
-    const thing = hit.thing || null;
-    const kind = thing ? thing.kind : null;
+    const square = squareOf(hit);
+    const choices = square ? game.choicesOn(square.x, square.z) : { robot: null, canMake: false };
 
-    // A free robot: offer to move into it. A bare flat square, or a rock: offer to make things on it.
-    const offerMove = kind === "robot" && !thing.owned;
-    const onBareSquare = !thing && hit.tileX && hit.flat;
-    const onRock = !!thing && Rules.Scenery.canStackOn(kind);
-    const offerMake = onBareSquare || onRock;
+    // A free robot on the square (pointing at it, its ground or a rock under it): offer to move into it.
+    // A flat square with bare ground or a rock on top: offer to make things on it.
+    const offerMove = choices.robot !== null;
+    const offerMake = choices.canMake;
 
     // Nothing to offer: say why
     if (!offerMove && !offerMake) {
-      showMessage(kind ? "Can't stack on a " + (KIND_NAMES[kind] || kind) : "Only on flat squares");
+      showMessage(whyNothingOn(square));
       return;
     }
 
     // The menu's choices
-    const targetOf = thing ? { thing: thing } : { tileX: hit.tileX, tileZ: hit.tileZ };
-    if (offerMove) addMenuButton(menuBox, "Move into robot", true, function () { report(game.transfer(thing)); });
+    const targetOf = { tileX: square.x, tileZ: square.z };
+    const robot = choices.robot;
+    if (offerMove) addMenuButton(menuBox, "Move into robot", true, function () { report(game.transfer(robot)); });
     if (offerMake) {
       for (const makeKind of Rules.Energy.MAKEABLE) {
         const cost = Rules.Energy.valueOf(makeKind);
@@ -623,6 +643,77 @@
     menuOpen = "menu";
     menuTarget = hit;
     updatePointer();
+  }
+
+  // Why nothing can be made or moved into on a square (null: no square at all)
+  function whyNothingOn(square) {
+    if (!square) return "Point at the landscape";
+    const top = game.topOn(square.x, square.z);
+    if (top) return "Can't stack on a " + (KIND_NAMES[top.kind] || top.kind);
+    return "Only on flat squares";
+  }
+
+  // ---------------------------------------------------------------------------
+  // The phone's build buttons: TREE, ROCK, ROBOT and TRANSFER act on the square under the reticle
+  // ---------------------------------------------------------------------------
+
+  // What the buttons would act on now: the square under the reticle and what can be done there
+  function buildChoices() {
+    const square = squareOf(hitUnderReticle());
+    const choices = square ? game.choicesOn(square.x, square.z) : { robot: null, canMake: false };
+    return { square: square, robot: choices.robot, canMake: choices.canMake };
+  }
+
+  // Greys out each button that can't be used on the square under the reticle (or can't be afforded)
+  function updateBuildButtons() {
+    // Nothing to update off a phone
+    if (!touchMode) return;
+
+    // Nothing can be done while paused, before Play or once absorbed
+    const playing = started && !game.paused && !game.player.dead;
+    const choices = playing ? buildChoices() : { square: null, robot: null, canMake: false };
+
+    // Each make button: a square things can be made on, and the energy for this kind
+    for (const button of buildButtons) {
+      const kind = button.dataset.kind;
+      const usable = choices.canMake && Rules.Energy.canAfford(game.player.energy, kind);
+      button.classList.toggle("off", !usable);
+    }
+
+    // TRANSFER: a free robot on the square
+    transferButton.classList.toggle("off", choices.robot === null);
+  }
+
+  // A make button tapped: make that kind on the square under the reticle, or say why not
+  function buildTapped(kind) {
+    // Not while paused, before Play or once absorbed
+    if (!started || game.paused || game.player.dead) return;
+
+    // The square under the reticle, and whether things can be made there
+    const choices = buildChoices();
+    if (!choices.canMake) {
+      showMessage(whyNothingOn(choices.square));
+      return;
+    }
+
+    // The game checks sight and energy, and says why if it can't
+    report(game.make(kind, { tileX: choices.square.x, tileZ: choices.square.z }));
+  }
+
+  // TRANSFER tapped: move into the robot on the square under the reticle, or say why not
+  function transferTapped() {
+    // Not while paused, before Play or once absorbed
+    if (!started || game.paused || game.player.dead) return;
+
+    // A free robot on that square (pointing at its ground, a rock under it or the robot itself)
+    const choices = buildChoices();
+    if (choices.robot === null) {
+      showMessage("Point at a robot or its square");
+      return;
+    }
+
+    // The game checks the player can see it
+    report(game.transfer(choices.robot));
   }
 
   // Opens the level picker in the middle of the screen: a button for each level reached
@@ -661,6 +752,7 @@
     pauseButton.textContent = game.paused ? "Carry on" : "Pause";
     if (game.paused) {
       endHold();
+      letGoOfLookPad(null);
       if (menuOpen === "menu") closeMenu();
     } else {
       pausedByHiding = false;
@@ -684,6 +776,99 @@
     if ((atEdge && mouse.y < h * EDGE) || keys.ArrowUp) tilt += step;
     if ((atEdge && mouse.y > h * (1 - EDGE)) || keys.ArrowDown) tilt -= step;
     tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, tilt));
+  }
+
+  // On a phone: a dragging finger held in an edge band keeps turning, and the LOOK pad turns while pushed
+  function turnByFingers(seconds) {
+    // The dragging finger near an edge it may turn from: carry on the drag that took it there
+    if (dragFinger) {
+      const push = Touch.edgePush(dragFinger.x, dragFinger.y, window.innerWidth, window.innerHeight, Touch.EDGE_SHARE, dragFinger.armed);
+      const look = Touch.edgeLook({ yaw: yaw, tilt: tilt }, push, seconds, Touch.EDGE_SPEED, MAX_TILT);
+      yaw = look.yaw;
+      tilt = look.tilt;
+    }
+
+    // The LOOK pad pushed: turn like a joystick
+    if (lookFinger) {
+      const look = Touch.stickLook({ yaw: yaw, tilt: tilt }, lookFinger.push, seconds, Touch.STICK_SPEED, MAX_TILT);
+      yaw = look.yaw;
+      tilt = look.tilt;
+    }
+  }
+
+  // How big the square a hit is on looks on the screen, in pixels (null: no square, or right in front of the eyes)
+  function squareSizeOnScreen(hit) {
+    // The square under the reticle (the ground's, or the one a thing stands on)
+    const square = squareOf(hit);
+    if (!square || !game.terrain) return null;
+
+    // Its four corners, on the screen
+    const points = [];
+    for (const corner of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+      // The corner in the world, then as the camera sees it
+      const world = Geometry.cornerPoint(game.terrain.cornerHeights, square.x + corner[0], square.z + corner[1]);
+      const seen = new THREE.Vector3(world.x, world.y, world.z).applyMatrix4(camera.matrixWorldInverse);
+
+      // In front of the eyes the camera looks down its own -z; anything else is behind
+      const behind = seen.z >= -camera.near;
+
+      // Onto the screen, in pixels
+      const onScreen = new THREE.Vector3(world.x, world.y, world.z).project(camera);
+      points.push({ x: (onScreen.x + 1) / 2 * window.innerWidth, y: (1 - onScreen.y) / 2 * window.innerHeight, behind: behind });
+    }
+    return Magnify.squareSize(points);
+  }
+
+  // Works out how strong the magnifier should be for what the reticle is on, and eases towards it
+  function updateLens(hit, seconds) {
+    // Only on a phone, while playing
+    const playing = touchMode && started && !game.paused;
+    const size = playing ? squareSizeOnScreen(hit) : null;
+
+    // The strength wanted (a whole step, or 1 for off), then part of the way there
+    lensWanted = Magnify.wanted(size, Magnify.SMALLEST_SQUARE, Magnify.MOST);
+    lensZoom = Magnify.ease(lensZoom, lensWanted, seconds, Magnify.EASE_RATE);
+  }
+
+  // Draws the magnified middle of the screen over the normal view, with its frame; or hides the frame
+  function drawLens() {
+    // Off: no frame
+    const showing = touchMode && started && !game.paused && Magnify.showing(lensZoom);
+    lensBox.hidden = !showing;
+    if (!showing) return;
+
+    // The lens's box: centred, half the screen's area, the screen's shape
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const rect = Magnify.lensRect(w, h, Magnify.LENS_SHARE);
+
+    // The same eyes as the main view, zoomed in
+    lensCamera.position.copy(camera.position);
+    lensCamera.rotation.copy(camera.rotation);
+    lensCamera.fov = camera.fov;
+    lensCamera.aspect = camera.aspect;
+    lensCamera.zoom = Magnify.cameraZoom(lensZoom, rect.scale);
+    lensCamera.updateProjectionMatrix();
+
+    // Draw only inside the box (the renderer counts up from the bottom); the shadows are already worked out
+    const fromBottom = h - rect.y - rect.height;
+    renderer.setScissorTest(true);
+    renderer.setScissor(rect.x, fromBottom, rect.width, rect.height);
+    renderer.setViewport(rect.x, fromBottom, rect.width, rect.height);
+    renderer.shadowMap.autoUpdate = false;
+    renderer.render(scene, lensCamera);
+
+    // Back to the whole screen for the next frame
+    renderer.shadowMap.autoUpdate = true;
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, w, h);
+
+    // The frame round it, and its strength in the corner
+    lensBox.style.left = rect.x + "px";
+    lensBox.style.top = rect.y + "px";
+    lensBox.style.width = rect.width + "px";
+    lensBox.style.height = rect.height + "px";
+    lensLabel.textContent = Magnify.label(lensWanted > 1 ? lensWanted : lensZoom);
   }
 
   // Fades absorbed things out, then takes them away
@@ -713,6 +898,7 @@
 
     // Turn, unless a menu is open or the game is paused
     if (menuOpen === null && !game.paused && started) turn(seconds);
+    if (menuOpen === null && !game.paused && started && touchMode) turnByFingers(seconds);
     watchTutorialLooking();
 
     // Look out from the eyes
@@ -729,15 +915,21 @@
       mouse.inside = false;
     }
 
+    // The camera's matrices for this frame, so what's under the reticle and the magnifier's sums use the new view
+    camera.updateMatrixWorld();
+
     // The reticle follows the mouse (and stays on the menu's target while the menu is open)
+    let shownHit = null;
     if (game.paused || !started) {
       showPointedAt(null);
     } else if (menuOpen !== null) {
+      shownHit = menuTarget;
       showPointedAt(menuTarget);
     } else {
       reticle.style.left = mouse.x + "px";
       reticle.style.top = mouse.y + "px";
       const hit = hitUnderReticle();
+      shownHit = hit;
       showPointedAt(hit);
 
       // Absorbing stops as soon as the reticle leaves the square; still holding, the next square is absorbed
@@ -745,7 +937,13 @@
       sweepOntoNewSquare(hit);
     }
 
+    // On a phone: grey out the build buttons that can't be used here, and size the magnifier
+    updateBuildButtons();
+    updateLens(shownHit, seconds);
+
+    // The normal view, then the magnifier over its middle
     renderer.render(scene, camera);
+    drawLens();
     requestAnimationFrame(frame);
   }
 
@@ -796,7 +994,6 @@
   // ---------------------------------------------------------------------------
 
   const absorbButton = $("absorb-button");
-  const makeButton = $("make-button");
 
   // Any finger on the page turns the phone controls on; a real mouse moving turns them off.
   // (The browser also sends a still mouse "moving" when the page changes under it: that doesn't count.)
@@ -825,7 +1022,8 @@
 
     // Only one finger turns the view at a time
     if (dragFinger !== null) return;
-    dragFinger = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    const armed = Touch.armEdges(null, event.clientX, event.clientY, window.innerWidth, window.innerHeight, Touch.EDGE_SHARE);
+    dragFinger = { id: event.pointerId, x: event.clientX, y: event.clientY, armed: armed };
   });
 
   // The turning finger moving: the landscape moves with it
@@ -835,6 +1033,9 @@
     const dy = event.clientY - dragFinger.y;
     dragFinger.x = event.clientX;
     dragFinger.y = event.clientY;
+
+    // Each screen edge it has been clear of may now keep the view turning
+    dragFinger.armed = Touch.armEdges(dragFinger.armed, event.clientX, event.clientY, window.innerWidth, window.innerHeight, Touch.EDGE_SHARE);
 
     // No turning while a menu is open or the game is paused
     if (menuOpen !== null || game.paused) return;
@@ -875,21 +1076,81 @@
   absorbButton.addEventListener("pointercancel", letGoOfAbsorb);
   absorbButton.addEventListener("lostpointercapture", letGoOfAbsorb);
 
-  // MAKE tapped: the menu for what's under the reticle (tapped again: closed)
-  makeButton.addEventListener("pointerdown", function (event) {
+  // TREE, ROCK and ROBOT tapped: make one on the square under the reticle
+  for (const button of buildButtons) {
+    button.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (menuOpen !== null) closeMenu();
+      buildTapped(button.dataset.kind);
+    });
+  }
+
+  // TRANSFER tapped: move into the robot on the square under the reticle
+  transferButton.addEventListener("pointerdown", function (event) {
     event.preventDefault();
     event.stopPropagation();
-    if (!started || game.paused || game.player.dead) return;
-    if (menuOpen === "menu") {
-      closeMenu();
-      return;
-    }
-    openMenu();
+    if (menuOpen !== null) closeMenu();
+    transferTapped();
   });
+
+  // The LOOK pad: where its middle is on the screen, and its radius
+  function lookPadMiddle() {
+    const box = lookPad.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width / 2 };
+  }
+
+  // Moves the pad's knob under the thumb (kept inside the ring) and works out how hard it's pushed
+  function pushLookPad(clientX, clientY) {
+    // How far the thumb is off the middle
+    const dx = clientX - lookFinger.middle.x;
+    const dy = clientY - lookFinger.middle.y;
+    lookFinger.push = Touch.stickPush(dx, dy, lookFinger.middle.radius, Touch.STICK_DEAD);
+
+    // The knob follows the thumb, no further than the ring
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const limit = lookFinger.middle.radius;
+    const shrink = distance > limit ? limit / distance : 1;
+    lookKnob.style.transform = "translate(" + (dx * shrink) + "px, " + (dy * shrink) + "px)";
+  }
+
+  // The thumb lifted off the pad: stop turning and put the knob back in the middle
+  function letGoOfLookPad(event) {
+    if (!lookFinger || (event && event.pointerId !== lookFinger.id)) return;
+    lookFinger = null;
+    lookPad.classList.remove("held");
+    lookKnob.style.transform = "";
+  }
+
+  // A thumb on the LOOK pad: start turning towards where it pushes
+  lookPad.addEventListener("pointerdown", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!started || game.paused || lookFinger !== null) return;
+    if (menuOpen !== null) closeMenu();
+
+    // Keep this thumb's events on the pad even if it slides off
+    if (lookPad.setPointerCapture) lookPad.setPointerCapture(event.pointerId);
+    lookFinger = { id: event.pointerId, middle: lookPadMiddle(), push: { x: 0, y: 0 } };
+    lookPad.classList.add("held");
+    pushLookPad(event.clientX, event.clientY);
+  });
+
+  // The thumb moving on the pad
+  lookPad.addEventListener("pointermove", function (event) {
+    if (!lookFinger || event.pointerId !== lookFinger.id) return;
+    pushLookPad(event.clientX, event.clientY);
+  });
+  lookPad.addEventListener("pointerup", letGoOfLookPad);
+  lookPad.addEventListener("pointercancel", letGoOfLookPad);
+  lookPad.addEventListener("lostpointercapture", letGoOfLookPad);
 
   // No long-press menu on the thumb buttons
   absorbButton.addEventListener("contextmenu", function (event) { event.preventDefault(); });
-  makeButton.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+  lookPad.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+  for (const button of buildButtons.concat([transferButton])) {
+    button.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+  }
 
   // On a phone: fill the whole screen, held sideways, where the browser allows it (not on an iPhone)
   function phoneScreen() {
@@ -930,7 +1191,7 @@
     if (!document.hidden && pausedByHiding) game.setPaused(false);
   });
 
-  // The corner buttons
+  // Change level, on the pause cover: the level picker over it (picking a level carries on playing)
   $("levels-button").addEventListener("click", function (event) {
     event.stopPropagation();
     if (started) openLevelPicker();
@@ -944,7 +1205,7 @@
   document.addEventListener("mousedown", function (event) {
     if (menuOpen === null) return;
     if (menuBox.contains(event.target) || pickerBox.contains(event.target)) return;
-    if (event.target.closest && event.target.closest("button.corner")) return;
+    if (event.target.closest && event.target.closest("button.corner, #levels-button")) return;
     if (event.target === view || view.contains(event.target)) return;
     closeMenu();
   });
@@ -988,6 +1249,7 @@
     openLevelPicker: openLevelPicker,
     touchMode: function () { return touchMode; },
     looking: function () { return { yaw: yaw, tilt: tilt }; },
+    lens: function () { return { zoom: lensZoom, wanted: lensWanted, showing: !lensBox.hidden }; },
     tutorial: function () { return tutorial ? tutorial.slice() : null; },
   };
 })();

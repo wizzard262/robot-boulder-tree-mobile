@@ -257,6 +257,36 @@ test("moving into a robot: the eyes move into its head, the old body becomes a p
   check(game.transfer(game.allThings().find(t => t.kind === "tree")).reason === "You can only move into a robot", "a tree");
 });
 
+test("choices on a square: a robot on rocks can be moved into from its ground, its rock or itself", function () {
+  const game = newGame(PLAIN);
+  game.player.energy = 30;
+  const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && game.make("rock", { tileX: t.x, tileZ: t.z }).ok);
+  check(tile, "made a rock");
+  check(game.make("robot", { tileX: tile.x, tileZ: tile.z }).ok, "a robot on the rock");
+  const robot = game.topOn(tile.x, tile.z);
+  const choices = game.choicesOn(tile.x, tile.z);
+  check(choices.robot === robot, "the square offers its robot");
+  check(!choices.canMake, "nothing can be made on a robot");
+  check(game.transfer(choices.robot).ok, "moved in from the square");
+});
+test("choices on a square: bare flat ground or a rock can be built on; a tree or a slope can't; the player's own robot isn't offered", function () {
+  const game = newGame(PLAIN);
+  const bare = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z));
+  check(game.choicesOn(bare.x, bare.z).canMake && game.choicesOn(bare.x, bare.z).robot === null, "bare ground");
+  const treeThing = game.allThings().find(t => t.kind === "tree" && game.topOn(t.x, t.z) === t);
+  check(!game.choicesOn(treeThing.x, treeThing.z).canMake, "a tree");
+  let slope = null;
+  for (let x = 1; x <= game.terrain.tileCount && !slope; x++) {
+    for (let z = 1; z <= game.terrain.tileCount && !slope; z++) {
+      if (!game.shapeOf(x, z).flat) slope = { x: x, z: z };
+    }
+  }
+  check(slope && !game.choicesOn(slope.x, slope.z).canMake, "a slope");
+  const own = game.player.body;
+  check(game.choicesOn(own.x, own.z).robot === null, "own body");
+  check(game.choicesOn(null, null).robot === null && !game.choicesOn(null, null).canMake, "no square");
+});
+
 // ---------------------------------------------------------------------------
 // The watchers
 // ---------------------------------------------------------------------------
