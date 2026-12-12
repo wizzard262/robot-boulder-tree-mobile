@@ -85,23 +85,24 @@ const PHONE = { width: 844, height: 390 };
   await finger("touchEnd", []);
   report(padAfter < padBefore - 0.3, "LOOK pushed right turns right: yaw " + padBefore.toFixed(2) + " -> " + padAfter.toFixed(2));
 
-  // The magnifier: on for a far-off square, off for one close by
-  const farAndNear = await page.evaluate(() => {
-    const g = Play.game;
-    const eye = g.player.eye;
-    const flats = g.flatTiles.map(t => ({ t: t, ground: g.squareGround(t.x, t.z) })).filter(f => f.ground);
-    const far = flats.reduce((a, b) => (Math.hypot(b.ground.x - eye.x, b.ground.z - eye.z) > Math.hypot(a.ground.x - eye.x, a.ground.z - eye.z) ? b : a));
-    return { far: far.ground };
-  });
-  await page.evaluate(spot => Play.lookAt(spot), farAndNear.far);
-  await page.waitForTimeout(800);
-  const farLens = await page.evaluate(() => Play.lens());
-  await shot("magnified");
-  report(farLens.showing && farLens.wanted >= 2, "the magnifier opens for a far-off square: " + JSON.stringify(farLens));
-  await page.evaluate(() => Play.look(Play.looking().yaw, -1.3));
-  await page.waitForTimeout(800);
-  const nearLens = await page.evaluate(() => Play.lens());
-  report(!nearLens.showing, "looking down at the ground close by: no magnifier " + JSON.stringify(nearLens));
+  // The phone's narrower view, then two fingers pinched apart zoom in, and together zoom back out
+  const normalView = await page.evaluate(() => Play.zoom());
+  report(Math.abs(normalView.fov - 45) < 0.01, "a phone sees a narrower view: " + normalView.fov.toFixed(1) + " degrees");
+  await finger("touchStart", [{ x: 380, y: 195, id: 4 }]);
+  await finger("touchStart", [{ x: 380, y: 195, id: 4 }, { x: 460, y: 195, id: 5 }]);
+  for (let step = 1; step <= 8; step++) await finger("touchMove", [{ x: 380 - step * 10, y: 195, id: 4 }, { x: 460 + step * 10, y: 195, id: 5 }]);
+  const pinched = await page.evaluate(() => Play.zoom());
+  await page.waitForTimeout(300);
+  await shot("zoomed");
+  const zoomWords = await page.textContent("#zoom-label");
+  report(pinched.zoom > 1.8 && pinched.fov < 30 && zoomWords.includes("ZOOM"), "pinching apart zoomed in: " + pinched.zoom.toFixed(2) + "x, " + pinched.fov.toFixed(1) + " degrees, says " + zoomWords);
+  await finger("touchEnd", []);
+  await finger("touchStart", [{ x: 300, y: 195, id: 6 }]);
+  await finger("touchStart", [{ x: 300, y: 195, id: 6 }, { x: 540, y: 195, id: 7 }]);
+  for (let step = 1; step <= 8; step++) await finger("touchMove", [{ x: 300 + step * 14, y: 195, id: 6 }, { x: 540 - step * 14, y: 195, id: 7 }]);
+  await finger("touchEnd", []);
+  const unpinched = await page.evaluate(() => Play.zoom());
+  report(Math.abs(unpinched.zoom - 1) < 0.01 && !(await page.textContent("#zoom-label")), "pinching together zoomed back out: " + unpinched.zoom.toFixed(2) + "x");
   const secondStep = await tutorialStep();
   report(secondStep.includes("STEP 2 OF 6") && secondStep.includes("ABSORB"), "looking around ticks off step 1: " + secondStep);
 

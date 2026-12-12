@@ -104,9 +104,10 @@
   // The LOOK pad, bottom left: hold it and push the finger off its middle to keep turning that way
   // ---------------------------------------------------------------------------
 
-  // How fast the view turns with the finger pushed to the pad's rim (radians a second), and the share of
-  // the pad's radius in the middle that does nothing (so a resting thumb doesn't drift)
-  Touch.STICK_SPEED = 90 * Math.PI / 180;
+  // How fast the view turns with the finger pushed to the pad's rim (radians a second; v5: 60% of the
+  // first 90, as it was too quick), and the share of the pad's radius in the middle that does nothing
+  // (so a resting thumb doesn't drift)
+  Touch.STICK_SPEED = 0.6 * 90 * Math.PI / 180;
   Touch.STICK_DEAD = 0.15;
 
   // How hard the pad is pushed, from -1 to 1 each way, for a finger (dx, dy) pixels off its middle.
@@ -133,6 +134,39 @@
     const wantedTilt = look.tilt - push.y * speed * seconds;
     const tilt = Math.max(-maxTilt, Math.min(maxTilt, wantedTilt));
     return { yaw: yaw, tilt: tilt };
+  };
+
+  // ---------------------------------------------------------------------------
+  // Zoom: a phone sees a narrower view than a computer, and two fingers pinch to zoom in further
+  // ---------------------------------------------------------------------------
+
+  // The camera's height of view (degrees): narrower on a phone, so far-off squares aren't tiny on a small screen
+  Touch.PHONE_FOV = 45;
+  Touch.COMPUTER_FOV = 70;
+
+  // The most a pinch can zoom in, on top of the phone's view
+  Touch.MOST_ZOOM = 4;
+
+  // How far apart two fingers are, in pixels
+  Touch.distance = function (a, b) {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
+  // The zoom after a pinch: fingers twice as far apart as when the pinch began zoom in twice as much.
+  // Never less than 1 (the phone's normal view) or more than most.
+  Touch.pinchZoom = function (startZoom, startDistance, distance, most) {
+    const stretch = distance / Math.max(1, startDistance);
+    const wanted = startZoom * stretch;
+    return Math.max(1, Math.min(most, wanted));
+  };
+
+  // The camera's height of view (degrees) for a zoom: things look zoom times bigger than at the normal view
+  Touch.fovForZoom = function (normalFov, zoom) {
+    const halfNormal = normalFov * Math.PI / 360;
+    const halfZoomed = Math.atan(Math.tan(halfNormal) / Math.max(1, zoom));
+    return halfZoomed * 360 / Math.PI;
   };
 
   // The middle of the screen, where the reticle sits on a phone

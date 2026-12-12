@@ -11,7 +11,7 @@
 //   or hold the LOOK pad bottom left and push it; the reticle stays in the middle.
 //   Hold ABSORB to absorb the square under it (drag with another finger to sweep). TREE, ROCK, ROBOT and
 //   TRANSFER along the bottom act on the square under the reticle, greyed out when they can't.
-//   A square that looks tiny (far off, or edge-on) is shown magnified in the middle of the screen.
+//   The phone's view is narrower than a computer's (far-off squares are bigger); two fingers pinch to zoom in further.
 (function () {
   "use strict";
 
@@ -41,7 +41,7 @@
   const HELP_TEXT = "Hold left button on the ground: absorb (keep holding and sweep to the next square) · Right click: make, or move into a robot · Screen edges or arrow keys: turn · P: pause · Stay out of the hatched views";
 
   // The help line and the level picker's note on a phone
-  const HELP_TOUCH = "Drag or LOOK: look round · Hold ABSORB: absorb the square under the cross · TREE, ROCK, ROBOT, TRANSFER: on the square under the cross";
+  const HELP_TOUCH = "Drag or LOOK: look round · Pinch: zoom · Hold ABSORB: absorb the square under the cross · TREE, ROCK, ROBOT, TRANSFER: on the square under the cross";
   const PICKER_NOTE = "Click anywhere else to carry on";
   const PICKER_NOTE_TOUCH = "Tap anywhere else to carry on";
 
@@ -68,8 +68,7 @@
   const pickerBox = $("picker");
   const pauseCover = $("pause-cover");
   const pauseButton = $("pause-button");
-  const lensBox = $("lens");
-  const lensLabel = lensBox.querySelector(".zoom");
+  const zoomLabel = $("zoom-label");
   const lookPad = $("look-pad");
   const lookKnob = lookPad.querySelector(".knob");
   const transferButton = $("transfer-button");
@@ -90,10 +89,6 @@
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
   camera.rotation.order = "YXZ";
-
-  // The magnifier's camera: the same eyes, zoomed in, drawn into the middle of the screen on a phone
-  const lensCamera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
-  lensCamera.rotation.order = "YXZ";
 
   // Light: soft light from everywhere, and the sun from the side the lit slopes face
   scene.add(new THREE.HemisphereLight(0xdfeaff, 0x404050, 0.55));
@@ -162,9 +157,10 @@
   let dragFinger = null;
   let lookFinger = null;
 
-  // The magnifier: how strong it is now (1 = off, eased towards the wanted strength) and the wanted strength
-  let lensZoom = 1;
-  let lensWanted = 1;
+  // pinch is two fingers on the view zooming: each finger's id and place, and the gap and zoom when it began.
+  // zoom is how far a phone is zoomed in on top of its normal view (1 = not zoomed).
+  let pinch = null;
+  let zoom = 1;
 
   // Level 1's tutorial: which steps are done (null on other levels), how far the player has turned so far,
   // which way they last faced, whether the tutorial was just finished, and the timer that hides its last words
@@ -209,6 +205,27 @@
 
     // Back to the mouse: no finger is turning the view any more
     if (!on) dragFinger = null;
+    if (!on) pinch = null;
+
+    // A phone's narrower view, or a computer's wider one
+    updateFieldOfView();
+  }
+
+  // Sets the camera's height of view: a computer's, or a phone's narrower one zoomed in by the pinch.
+  // Shows how far it's zoomed in at the top right while zoomed.
+  function updateFieldOfView() {
+    // The height of view wanted now
+    const wanted = touchMode ? Touch.fovForZoom(Touch.PHONE_FOV, zoom) : Touch.COMPUTER_FOV;
+
+    // Only redo the camera's sums when it changed
+    if (Math.abs(camera.fov - wanted) > 1e-6) {
+      camera.fov = wanted;
+      camera.updateProjectionMatrix();
+    }
+
+    // "ZOOM ×2.5" under Pause while zoomed in on a phone; nothing otherwise
+    const zoomed = touchMode && zoom > 1.05;
+    zoomLabel.textContent = zoomed ? "ZOOM \u00d7" + zoom.toFixed(1) : "";
   }
 
   // ---------------------------------------------------------------------------
@@ -783,92 +800,23 @@
     // The dragging finger near an edge it may turn from: carry on the drag that took it there
     if (dragFinger) {
       const push = Touch.edgePush(dragFinger.x, dragFinger.y, window.innerWidth, window.innerHeight, Touch.EDGE_SHARE, dragFinger.armed);
-      const look = Touch.edgeLook({ yaw: yaw, tilt: tilt }, push, seconds, Touch.EDGE_SPEED, MAX_TILT);
+      const look = Touch.edgeLook({ yaw: yaw, tilt: tilt }, push, seconds, Touch.EDGE_SPEED * slowerWhenZoomed(), MAX_TILT);
       yaw = look.yaw;
       tilt = look.tilt;
     }
 
     // The LOOK pad pushed: turn like a joystick
     if (lookFinger) {
-      const look = Touch.stickLook({ yaw: yaw, tilt: tilt }, lookFinger.push, seconds, Touch.STICK_SPEED, MAX_TILT);
+      const look = Touch.stickLook({ yaw: yaw, tilt: tilt }, lookFinger.push, seconds, Touch.STICK_SPEED * slowerWhenZoomed(), MAX_TILT);
       yaw = look.yaw;
       tilt = look.tilt;
     }
   }
 
-  // How big the square a hit is on looks on the screen, in pixels (null: no square, or right in front of the eyes)
-  function squareSizeOnScreen(hit) {
-    // The square under the reticle (the ground's, or the one a thing stands on)
-    const square = squareOf(hit);
-    if (!square || !game.terrain) return null;
-
-    // Its four corners, on the screen
-    const points = [];
-    for (const corner of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-      // The corner in the world, then as the camera sees it
-      const world = Geometry.cornerPoint(game.terrain.cornerHeights, square.x + corner[0], square.z + corner[1]);
-      const seen = new THREE.Vector3(world.x, world.y, world.z).applyMatrix4(camera.matrixWorldInverse);
-
-      // In front of the eyes the camera looks down its own -z; anything else is behind
-      const behind = seen.z >= -camera.near;
-
-      // Onto the screen, in pixels
-      const onScreen = new THREE.Vector3(world.x, world.y, world.z).project(camera);
-      points.push({ x: (onScreen.x + 1) / 2 * window.innerWidth, y: (1 - onScreen.y) / 2 * window.innerHeight, behind: behind });
-    }
-    return Magnify.squareSize(points);
-  }
-
-  // Works out how strong the magnifier should be for what the reticle is on, and eases towards it
-  function updateLens(hit, seconds) {
-    // Only on a phone, while playing
-    const playing = touchMode && started && !game.paused;
-    const size = playing ? squareSizeOnScreen(hit) : null;
-
-    // The strength wanted (a whole step, or 1 for off), then part of the way there
-    lensWanted = Magnify.wanted(size, Magnify.SMALLEST_SQUARE, Magnify.MOST);
-    lensZoom = Magnify.ease(lensZoom, lensWanted, seconds, Magnify.EASE_RATE);
-  }
-
-  // Draws the magnified middle of the screen over the normal view, with its frame; or hides the frame
-  function drawLens() {
-    // Off: no frame
-    const showing = touchMode && started && !game.paused && Magnify.showing(lensZoom);
-    lensBox.hidden = !showing;
-    if (!showing) return;
-
-    // The lens's box: centred, half the screen's area, the screen's shape
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const rect = Magnify.lensRect(w, h, Magnify.LENS_SHARE);
-
-    // The same eyes as the main view, zoomed in
-    lensCamera.position.copy(camera.position);
-    lensCamera.rotation.copy(camera.rotation);
-    lensCamera.fov = camera.fov;
-    lensCamera.aspect = camera.aspect;
-    lensCamera.zoom = Magnify.cameraZoom(lensZoom, rect.scale);
-    lensCamera.updateProjectionMatrix();
-
-    // Draw only inside the box (the renderer counts up from the bottom); the shadows are already worked out
-    const fromBottom = h - rect.y - rect.height;
-    renderer.setScissorTest(true);
-    renderer.setScissor(rect.x, fromBottom, rect.width, rect.height);
-    renderer.setViewport(rect.x, fromBottom, rect.width, rect.height);
-    renderer.shadowMap.autoUpdate = false;
-    renderer.render(scene, lensCamera);
-
-    // Back to the whole screen for the next frame
-    renderer.shadowMap.autoUpdate = true;
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, w, h);
-
-    // The frame round it, and its strength in the corner
-    lensBox.style.left = rect.x + "px";
-    lensBox.style.top = rect.y + "px";
-    lensBox.style.width = rect.width + "px";
-    lensBox.style.height = rect.height + "px";
-    lensLabel.textContent = Magnify.label(lensWanted > 1 ? lensWanted : lensZoom);
+  // How much slower the edges and the LOOK pad turn while zoomed in, so the view doesn't race past
+  // (the same share as the zoomed view is of the normal one)
+  function slowerWhenZoomed() {
+    return camera.fov / Touch.PHONE_FOV;
   }
 
   // Fades absorbed things out, then takes them away
@@ -915,21 +863,19 @@
       mouse.inside = false;
     }
 
-    // The camera's matrices for this frame, so what's under the reticle and the magnifier's sums use the new view
+    // The camera's height of view (a phone's, zoomed by the pinch) and its matrices for this frame
+    updateFieldOfView();
     camera.updateMatrixWorld();
 
     // The reticle follows the mouse (and stays on the menu's target while the menu is open)
-    let shownHit = null;
     if (game.paused || !started) {
       showPointedAt(null);
     } else if (menuOpen !== null) {
-      shownHit = menuTarget;
       showPointedAt(menuTarget);
     } else {
       reticle.style.left = mouse.x + "px";
       reticle.style.top = mouse.y + "px";
       const hit = hitUnderReticle();
-      shownHit = hit;
       showPointedAt(hit);
 
       // Absorbing stops as soon as the reticle leaves the square; still holding, the next square is absorbed
@@ -937,13 +883,10 @@
       sweepOntoNewSquare(hit);
     }
 
-    // On a phone: grey out the build buttons that can't be used here, and size the magnifier
+    // On a phone: grey out the build buttons that can't be used here
     updateBuildButtons();
-    updateLens(shownHit, seconds);
 
-    // The normal view, then the magnifier over its middle
     renderer.render(scene, camera);
-    drawLens();
     requestAnimationFrame(frame);
   }
 
@@ -1020,10 +963,41 @@
     }
     if (game.paused) return;
 
-    // Only one finger turns the view at a time
-    if (dragFinger !== null) return;
+    // A second finger while one is turning: the two pinch to zoom (no turning while pinching)
+    if (dragFinger !== null) {
+      startPinch(dragFinger, event);
+      return;
+    }
+
+    // A finger left over from a pinch doesn't turn; only one finger turns the view at a time
+    if (pinch !== null) return;
     const armed = Touch.armEdges(null, event.clientX, event.clientY, window.innerWidth, window.innerHeight, Touch.EDGE_SHARE);
     dragFinger = { id: event.pointerId, x: event.clientX, y: event.clientY, armed: armed };
+  });
+
+  // Two fingers on the view: remember where each is and how far apart, and the zoom now
+  function startPinch(first, event) {
+    const firstFinger = { id: first.id, x: first.x, y: first.y };
+    const secondFinger = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    pinch = { first: firstFinger, second: secondFinger, startDistance: Touch.distance(firstFinger, secondFinger), startZoom: zoom };
+    dragFinger = null;
+  }
+
+  // A pinching finger moving: zoom by how far apart the fingers are now
+  window.addEventListener("pointermove", function (event) {
+    if (!pinch) return;
+
+    // Which of the two fingers moved (any other finger isn't part of it)
+    let finger = null;
+    if (event.pointerId === pinch.first.id) finger = pinch.first;
+    if (event.pointerId === pinch.second.id) finger = pinch.second;
+    if (!finger) return;
+    finger.x = event.clientX;
+    finger.y = event.clientY;
+
+    // Apart: zoom in; together: zoom out (never past the phone's normal view)
+    const distance = Touch.distance(pinch.first, pinch.second);
+    zoom = Touch.pinchZoom(pinch.startZoom, pinch.startDistance, distance, Touch.MOST_ZOOM);
   });
 
   // The turning finger moving: the landscape moves with it
@@ -1045,9 +1019,10 @@
     tilt = look.tilt;
   });
 
-  // The turning finger lifted (or the browser took it away)
+  // The turning finger lifted (or the browser took it away); either pinching finger lifted ends the pinch
   function endDrag(event) {
     if (dragFinger && event.pointerId === dragFinger.id) dragFinger = null;
+    if (pinch && (event.pointerId === pinch.first.id || event.pointerId === pinch.second.id)) pinch = null;
   }
   window.addEventListener("pointerup", endDrag);
   window.addEventListener("pointercancel", endDrag);
@@ -1249,7 +1224,7 @@
     openLevelPicker: openLevelPicker,
     touchMode: function () { return touchMode; },
     looking: function () { return { yaw: yaw, tilt: tilt }; },
-    lens: function () { return { zoom: lensZoom, wanted: lensWanted, showing: !lensBox.hidden }; },
+    zoom: function () { return { zoom: zoom, fov: camera.fov }; },
     tutorial: function () { return tutorial ? tutorial.slice() : null; },
   };
 })();

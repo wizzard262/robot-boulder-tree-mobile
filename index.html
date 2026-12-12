@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Robot Boulder Tree</title>
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <!-- the 3D view fills the window -->
@@ -19,8 +19,6 @@
 <div id="version"></div>
 <!-- level 1's tutorial: the step to do next -->
 <div id="tutorial" hidden><div class="count"></div><div class="step"></div><div class="note"></div></div>
-<!-- phones: the magnifier's frame over the middle of the screen (the magnified view is drawn under it) -->
-<div id="lens" hidden><span class="zoom"></span></div>
 <div id="reticle"><span class="bar across"></span><span class="bar down"></span></div>
 <div id="menu" class="box" hidden></div>
 <div id="picker" class="box" hidden></div>
@@ -31,6 +29,7 @@
   <div class="actions"><button id="levels-button">Change level</button></div>
 </div>
 <button id="pause-button" class="corner">Pause</button>
+<div id="zoom-label"></div>
 
 <!-- phones: hold LOOK (bottom left) and push to turn; the buttons along the bottom act on what's under the cross -->
 <div id="look-pad" class="touch-only"><div class="knob"></div><small>LOOK</small></div>
@@ -62,7 +61,7 @@
       <li><b>Drag</b> the landscape, or hold <b>LOOK</b> (bottom left) and push it, to look around. The cross in the middle is where you point</li>
       <li><b>Hold ABSORB</b> to take in what stands on the square under the cross (keep holding and drag to the next square)</li>
       <li><b>TREE</b> (1), <b>ROCK</b> (2) and <b>ROBOT</b> (3) build on the square under the cross; <b>TRANSFER</b> moves you into the robot on it</li>
-      <li>Far-off or edge-on squares are shown <b>magnified</b> in the middle. <b>Pause</b> (top right) lets you change level</li>
+      <li><b>Pinch</b> with two fingers to zoom in on far-off squares, and back out. <b>Pause</b> (top right) lets you change level</li>
       <li>Absorb the <b>Guardian</b> on the top square, build a robot there and move into it. Stay out of the hatched views</li>
     </ul>
     <button id="play">PLAY</button>
@@ -70,15 +69,14 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/landscape.js?v=4"></script>
-<script src="js/rules.js?v=4"></script>
-<script src="js/shapes.js?v=4"></script>
-<script src="js/geometry.js?v=4"></script>
-<script src="js/game.js?v=4"></script>
-<script src="js/models.js?v=4"></script>
-<script src="js/sound.js?v=4"></script>
-<script src="js/touch.js?v=4"></script>
-<script src="js/magnify.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/landscape.js?v=5"></script>
+<script src="js/rules.js?v=5"></script>
+<script src="js/shapes.js?v=5"></script>
+<script src="js/geometry.js?v=5"></script>
+<script src="js/game.js?v=5"></script>
+<script src="js/models.js?v=5"></script>
+<script src="js/sound.js?v=5"></script>
+<script src="js/touch.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>

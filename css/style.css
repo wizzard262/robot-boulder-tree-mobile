@@ -92,10 +92,8 @@ button.corner { position: fixed; top: 8px; right: 8px; width: 90px; height: 28px
 #pause-cover .actions button { font: 800 16px "Segoe UI", Arial, sans-serif; color: #fff; background: #3a3a6a; border: 2px solid rgba(255,255,255,0.8); padding: 8px 22px; cursor: pointer; }
 #pause-cover .actions button:hover { background: #50508c; }
 
-/* The magnifier's frame: a white edge round the magnified middle of the screen, its strength in the corner */
-#lens { position: fixed; border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,0,0,0.6); border-radius: 8px; pointer-events: none; z-index: 5; box-sizing: border-box; }
-#lens[hidden] { display: none; }
-#lens .zoom { position: absolute; top: 4px; left: 8px; font-weight: 800; font-size: 14px; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
+/* How far a phone is zoomed in, under Pause (empty when not zoomed) */
+#zoom-label { position: fixed; top: 52px; right: 10px; font-weight: 800; font-size: 14px; pointer-events: none; z-index: 16; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
 
 /* While paused the whole screen dims, with PAUSED in the middle */
 #pause-cover { inset: 0; background: rgba(0,0,0,0.45); z-index: 14; }

@@ -96,5 +96,27 @@ test("the LOOK pad stops at the tilt limit", function () {
   const down = Touch.stickLook({ yaw: 0, tilt: 0 }, { x: 0, y: 1 }, 1000, 1, MAX_TILT);
   check(near(down.tilt, -MAX_TILT), String(down.tilt));
 });
+test("the LOOK pad turns at 60% of its first speed (54 degrees a second at the rim)", function () {
+  check(near(Touch.STICK_SPEED, 54 * Math.PI / 180), String(Touch.STICK_SPEED));
+});
+
+// Zoom: a narrower view on a phone, and pinching
+test("a phone sees a narrower view than a computer", function () {
+  check(Touch.PHONE_FOV < Touch.COMPUTER_FOV && Touch.PHONE_FOV === 45, Touch.PHONE_FOV + " " + Touch.COMPUTER_FOV);
+});
+test("fingers pinched twice as far apart zoom in twice as much", function () {
+  check(near(Touch.pinchZoom(1, 100, 200, 4), 2) && near(Touch.pinchZoom(2, 100, 150, 4), 3), "zoom");
+});
+test("a pinch never zooms out past the normal view or in past the most", function () {
+  check(Touch.pinchZoom(1, 200, 50, 4) === 1 && Touch.pinchZoom(1, 10, 1000, 4) === 4, "limits");
+});
+test("a zoom of 1 keeps the normal view; zoom 2 makes things twice as big", function () {
+  check(near(Touch.fovForZoom(45, 1), 45), String(Touch.fovForZoom(45, 1)));
+  const half = Math.tan(Touch.fovForZoom(45, 2) * Math.PI / 360);
+  check(near(half * 2, Math.tan(45 * Math.PI / 360)), String(half));
+});
+test("two fingers' distance apart", function () {
+  check(near(Touch.distance({ x: 0, y: 0 }, { x: 3, y: 4 }), 5), "3-4-5");
+});
 
 finish();

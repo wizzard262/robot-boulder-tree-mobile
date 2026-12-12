@@ -35,3 +35,10 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: also a scroll-around button bottom left
 - Built (v4): a finger held in the edge band keeps turning; the LOOK pad bottom left (a joystick); the magnifier opens by itself (×2 to ×5) when the square under the cross looks smaller than 36 px on its narrow side; TREE, ROCK, ROBOT, TRANSFER and ABSORB along the bottom, greyed out when they can't be used; TRANSFER from the robot's square; Pause top right with Change level on the pause cover
 - Assumptions: edge turning carries on the drag's direction and only counts once the finger has been clear of that edge; the LOOK pad turns like a joystick (push right = turn right), the opposite way to dragging the landscape; the magnifier is phone only and steps in whole numbers so it doesn't wobble; the computer version also gets Pause top right and Change level in the pause
+
+## 6. A narrower view and pinch zoom instead of the magnifier; a slower LOOK pad (2026-12-12)
+
+- Steve: the zoom doesn't work well; maybe a narrower field of vision, or what else? Picked: narrower view plus pinch to zoom, magnifier removed
+- Steve: the move (LOOK) button is too sensitive; make it 60% as sensitive
+- Built (v5): the phone's view is 45° tall instead of 70°; two fingers pinch to zoom in up to 4× more and back out, "ZOOM ×n" under Pause; LOOK turns at 54° a second at the rim (was 90°)
+- Assumptions: the computer keeps its 70° view; turning by the edges and LOOK slows down while zoomed in; a finger left on the screen after a pinch doesn't turn the view until it's lifted

@@ -16,8 +16,7 @@
 
 - `node tests/rules.test.js` (energy, stacking, watchers' rules, the 25 levels getting harder, the tutorial's steps, pause clock, saved progress, shapes)
 - `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its sentries)
-- `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the LOOK pad)
-- `node tests/magnify.test.js` (the magnifier: its box, when it opens, how strong, easing)
+- `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the LOOK pad, the phone's view and pinch zoom)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
 - Add words to run only matching tests: `node tests/game.test.js "absorb"`
 
@@ -34,8 +33,7 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 | `js/game.js` | Everything that happens, no drawing: stacks, absorbing, making, moving, watchers as a state machine on a game clock, levels, pause, saving. Events to the screen through `game.on` |
 | `js/models.js` | three.js drawing: landscape, things, hatching overlay, target, fireworks |
 | `js/sound.js` | The Roblox game's own WAV sounds in `sounds/` |
-| `js/touch.js` | The phone controls' sums, no page: how far a drag turns the view, edge turning, the LOOK pad, the middle of the screen |
-| `js/magnify.js` | The magnifier's sums, no page: its box, how strong for how small a square looks, easing |
+| `js/touch.js` | The phone controls' sums, no page: how far a drag turns the view, edge turning, the LOOK pad, the phone's view and pinch zoom, the middle of the screen |
 | `js/main.js` | The screen (port of `PlayerView.client.luau`): camera, reticle, menus, level picker, pause, input (mouse and touch) |
 
 ## How it differs from the Roblox version
@@ -58,12 +56,12 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 
 - One finger dragged across the landscape turns the view (the landscape moves with the finger); the reticle stays in the middle
 - v4: a dragging finger held in the outer **15%** of the screen keeps turning, as if still dragging (faster nearer the edge). A side only counts once the finger has been clear of its band in that drag, so a finger put down near an edge and dragged away doesn't turn the wrong way
-- v4: **LOOK** pad, bottom left: hold and push; it works like a joystick (push right = turn right, push up = look up), faster the further it's pushed
+- v4: **LOOK** pad, bottom left: hold and push; it works like a joystick (push right = turn right, push up = look up), faster the further it's pushed. v5: 60% as fast (54° a second at the rim)
 - Hold **ABSORB** (round, bottom right) to absorb the square under the reticle; drag with another finger while holding to sweep
 - v4: **TREE (1), ROCK (2), ROBOT (3), TRANSFER** along the bottom, next to ABSORB, act straight away on the square under the reticle (MAKE and its menu are gone on phones). Each is greyed out when it can't be used there (or can't be afforded); a tap on a grey one says why
 - v4: **TRANSFER** works pointing at the robot, the ground of its square or the rocks under it (`game.choicesOn`); the computer's right-click menu now offers Move into robot the same way
 - v4: **Pause is top right**, on phones and computers; the pause cover has **Change level** (the Levels button is gone). Picking a level carries on playing
-- v4: **Magnifier**: when the square under the reticle looks smaller than 36 px on its narrower side (far off, or seen edge-on as a thin line), the middle of the screen (half its area, the same shape, white frame, "×2" to "×5" in its corner) shows it magnified. Phone only; a second draw of the scene with a zoomed camera
+- v5: **Zoom** (replaces v4's magnifier, which didn't work well): a phone's view is **45°** tall (a computer's 70°), so far-off squares are bigger; **two fingers pinch** to zoom in up to 4× more and back out ("ZOOM ×n" under Pause while zoomed). A finger left from a pinch doesn't turn; edge turning and LOOK slow down while zoomed
 - Play goes full screen and locks sideways where the browser allows (not on an iPhone); held upright, a cover asks to turn the phone
 - A real mouse moving turns the touch controls off again (laptops with touch screens)
 
