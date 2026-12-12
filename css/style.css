@@ -81,3 +81,67 @@ button.corner { position: fixed; bottom: 12px; width: 90px; height: 28px; font-s
 .card ul { padding-left: 20px; line-height: 1.5; font-size: 15px; }
 .card button { font: 800 22px "Segoe UI", Arial, sans-serif; color: #141428; background: #e2d65c; border: 0; padding: 10px 40px; cursor: pointer; }
 .card button:hover { background: #fff07a; }
+
+/* ---------------------------------------------------------------------------
+   Phones (body.touch, set by main.js for a touch screen)
+   --------------------------------------------------------------------------- */
+
+/* Mouse words for a mouse, touch words for a finger */
+.touch-only { display: none; }
+body.touch .touch-only { display: block; }
+body.touch .mouse-only { display: none; }
+body.touch button.touch-only { display: flex; }
+
+/* The view takes every finger: no browser scrolling or zooming on it */
+#view, .touch-button { touch-action: none; -webkit-tap-highlight-color: transparent; }
+
+/* The two big round thumb buttons, bottom right */
+.touch-button {
+  position: fixed;
+  bottom: 18px;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,0.85);
+  color: #fff;
+  font: 800 15px "Segoe UI", Arial, sans-serif;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 12;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.touch-button small { font-size: 11px; font-weight: 700; opacity: 0.8; }
+#absorb-button { right: 18px; background: rgba(200,60,50,0.75); }
+#absorb-button.held { background: rgba(255,110,90,0.95); transform: scale(0.94); }
+#make-button { right: 124px; bottom: 30px; width: 76px; height: 76px; background: rgba(60,60,110,0.8); }
+#make-button:active { background: rgba(80,80,140,0.95); }
+
+/* Bigger corner buttons and menu buttons for fingers; the help line sits between the corner and thumb buttons */
+body.touch button.corner { height: 40px; font-size: 15px; }
+body.touch .box button { height: 42px; font-size: 17px; }
+body.touch #menu { width: 200px; }
+body.touch #help { left: 220px; right: 230px; font-size: 12px; }
+
+/* Phones held upright are asked to turn sideways */
+#turn { display: none; position: fixed; inset: 0; z-index: 50; background: #141428; color: #e2d65c; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font: 800 22px "Segoe UI", Arial, sans-serif; padding: 20px; }
+#turn .phone { font-size: 64px; animation: turn-it 2s ease-in-out infinite; }
+@keyframes turn-it { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
+
+/* A phone held sideways (a short screen): everything a bit smaller and higher up, menus scroll */
+@media (max-height: 520px) {
+  #energy { top: 8px; font-size: 24px; }
+  #message { top: 40px; font-size: 16px; }
+  #watched { top: 62px; font-size: 20px; }
+  #banner { font-size: 34px; }
+  #pause-cover .big { font-size: 44px; }
+  #pause-cover .hint { top: calc(40% + 56px); font-size: 16px; }
+  #picker { max-height: calc(100vh - 16px); overflow-y: auto; }
+  .card { padding: 12px 20px; max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; }
+  .card h1 { font-size: 28px; }
+  .card .line { margin: 2px 0 6px; font-size: 15px; }
+  .card ul { margin: 6px 0 10px; line-height: 1.35; font-size: 13px; }
+  .card button { font-size: 18px; padding: 8px 32px; }
+  body.touch #help { display: none; }
+}

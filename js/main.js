@@ -7,6 +7,8 @@
 //   Right click: a menu. On a square or rock: make a tree, rock or robot. On a robot: move into it.
 //   P or the Pause button pauses; hiding the tab pauses too, and coming back carries on.
 //   Levels button: pick any level up to the highest reached (kept in the browser between visits).
+// On a phone (a touch screen): drag the landscape to look round; the reticle stays in the middle.
+//   Hold ABSORB to absorb the square under it (drag with another finger to sweep); MAKE opens the menu.
 (function () {
   "use strict";
 
@@ -35,6 +37,11 @@
   // The help line along the bottom
   const HELP_TEXT = "Hold left button on the ground: absorb (keep holding and sweep to the next square) · Right click: make, or move into a robot · Screen edges or arrow keys: turn · P: pause · Stay out of the hatched views";
 
+  // The help line and the level picker's note on a phone
+  const HELP_TOUCH = "Drag: look round · Hold ABSORB: absorb the square under the cross (drag to sweep) · MAKE: make, or move into a robot · Stay out of the hatched views";
+  const PICKER_NOTE = "Click anywhere else to carry on";
+  const PICKER_NOTE_TOUCH = "Tap anywhere else to carry on";
+
   // Names shown in the menu and messages
   const KIND_NAMES = { tree: "Tree", rock: "Rock", robot: "Robot", sentry: "Sentry", guardian: "Guardian" };
 
@@ -54,7 +61,6 @@
   const pauseCover = $("pause-cover");
   const pauseButton = $("pause-button");
   $("version").textContent = Rules.Version.label();
-  helpLabel.textContent = HELP_TEXT;
 
   // ---------------------------------------------------------------------------
   // The 3D view
@@ -130,6 +136,11 @@
   // Arrow keys held down
   const keys = {};
 
+  // Phone controls: on for a touch screen, and whenever a finger touches; a real mouse moving turns them off.
+  // dragFinger is the finger turning the view: its id and where it was last.
+  let touchMode = false;
+  let dragFinger = null;
+
   // The open menu (the right-click menu or the level picker), and what the right-click menu was opened on
   let menuOpen = null;
   let menuTarget = null;
@@ -149,6 +160,22 @@
   // ---------------------------------------------------------------------------
   // Messages and banners
   // ---------------------------------------------------------------------------
+
+  // Shows the controls along the bottom: mouse words or touch words
+  function showHelp() {
+    helpLabel.textContent = touchMode ? HELP_TOUCH : HELP_TEXT;
+  }
+
+  // Turns the phone controls on or off: the thumb buttons, the touch words and the help line
+  function setTouchMode(on) {
+    if (touchMode === on) return;
+    touchMode = on;
+    document.body.classList.toggle("touch", on);
+    showHelp();
+
+    // Back to the mouse: no finger is turning the view any more
+    if (!on) dragFinger = null;
+  }
 
   // Shows the player's current energy
   function showEnergy() {
@@ -248,7 +275,7 @@
         absorbing = null;
         sweeping = false;
         triedSquare = null;
-        helpLabel.textContent = HELP_TEXT;
+        showHelp();
         break;
       case "add":
         drawThing(event.thing);
@@ -289,7 +316,7 @@
         break;
       case "finished":
         showBanner("ALL LEVELS DONE!", WIN, null);
-        helpLabel.textContent = "You beat every level. Click Levels (bottom left) to play any of them again";
+        helpLabel.textContent = "You beat every level. Pick Levels (bottom left) to play any of them again";
         break;
       case "level":
         showBanner(event.title, WIN, LEVEL_TIME);
@@ -521,7 +548,7 @@
     }
     const note = document.createElement("div");
     note.className = "note";
-    note.textContent = "Click anywhere else to carry on";
+    note.textContent = touchMode ? PICKER_NOTE_TOUCH : PICKER_NOTE;
     pickerBox.appendChild(note);
     pickerBox.hidden = false;
     menuOpen = "picker";
@@ -602,6 +629,14 @@
       camera.rotation.set(tilt, yaw, 0);
     }
 
+    // On a phone the reticle sits in the middle of the screen, and the screen edges don't turn the view
+    if (touchMode) {
+      const middle = Touch.middle(window.innerWidth, window.innerHeight);
+      mouse.x = middle.x;
+      mouse.y = middle.y;
+      mouse.inside = false;
+    }
+
     // The reticle follows the mouse (and stays on the menu's target while the menu is open)
     if (game.paused || !started) {
       showPointedAt(null);
@@ -664,6 +699,116 @@
   // No browser menu on right click
   window.addEventListener("contextmenu", function (event) { event.preventDefault(); });
 
+  // ---------------------------------------------------------------------------
+  // Phone input
+  // ---------------------------------------------------------------------------
+
+  const absorbButton = $("absorb-button");
+  const makeButton = $("make-button");
+
+  // Any finger on the page turns the phone controls on; a real mouse moving turns them off
+  window.addEventListener("pointerdown", function (event) {
+    if (event.pointerType === "touch") setTouchMode(true);
+  }, true);
+  window.addEventListener("pointermove", function (event) {
+    if (event.pointerType === "mouse") setTouchMode(false);
+  });
+
+  // A finger on the view: closes an open menu, or starts turning the view.
+  // Stopping the browser's own handling also stops the copied mouse events (so a touch never absorbs by itself).
+  view.addEventListener("pointerdown", function (event) {
+    if (event.pointerType !== "touch") return;
+    event.preventDefault();
+    if (!started) return;
+
+    // A menu open, or the player absorbed: the touch just closes the menu
+    if (menuOpen !== null || game.player.dead) {
+      closeMenu();
+      return;
+    }
+    if (game.paused) return;
+
+    // Only one finger turns the view at a time
+    if (dragFinger !== null) return;
+    dragFinger = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+
+  // The turning finger moving: the landscape moves with it
+  window.addEventListener("pointermove", function (event) {
+    if (!dragFinger || event.pointerId !== dragFinger.id) return;
+    const dx = event.clientX - dragFinger.x;
+    const dy = event.clientY - dragFinger.y;
+    dragFinger.x = event.clientX;
+    dragFinger.y = event.clientY;
+
+    // No turning while a menu is open or the game is paused
+    if (menuOpen !== null || game.paused) return;
+    const perPixel = Touch.radiansPerPixel(camera.fov, window.innerHeight);
+    const look = Touch.dragLook({ yaw: yaw, tilt: tilt }, dx, dy, perPixel, MAX_TILT);
+    yaw = look.yaw;
+    tilt = look.tilt;
+  });
+
+  // The turning finger lifted (or the browser took it away)
+  function endDrag(event) {
+    if (dragFinger && event.pointerId === dragFinger.id) dragFinger = null;
+  }
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+
+  // ABSORB held down: absorb the square under the reticle, and sweep onto each new square while still held
+  absorbButton.addEventListener("pointerdown", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!started || game.paused || game.player.dead) return;
+    if (menuOpen !== null) closeMenu();
+
+    // Keep this finger's events on the button even if it slides off
+    if (absorbButton.setPointerCapture) absorbButton.setPointerCapture(event.pointerId);
+    absorbButton.classList.add("held");
+    sweeping = true;
+    triedSquare = null;
+    absorbUnderReticle(false);
+  });
+
+  // ABSORB let go: stop absorbing and sweeping
+  function letGoOfAbsorb() {
+    absorbButton.classList.remove("held");
+    endHold();
+  }
+  absorbButton.addEventListener("pointerup", letGoOfAbsorb);
+  absorbButton.addEventListener("pointercancel", letGoOfAbsorb);
+  absorbButton.addEventListener("lostpointercapture", letGoOfAbsorb);
+
+  // MAKE tapped: the menu for what's under the reticle (tapped again: closed)
+  makeButton.addEventListener("pointerdown", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!started || game.paused || game.player.dead) return;
+    if (menuOpen === "menu") {
+      closeMenu();
+      return;
+    }
+    openMenu();
+  });
+
+  // No long-press menu on the thumb buttons
+  absorbButton.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+  makeButton.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+
+  // On a phone: fill the whole screen, held sideways, where the browser allows it (not on an iPhone)
+  function phoneScreen() {
+    if (!touchMode) return;
+    const page = document.documentElement;
+    if (document.fullscreenElement || !page.requestFullscreen) return;
+    page.requestFullscreen({ navigationUI: "hide" })
+      .then(function () {
+        if (screen.orientation && screen.orientation.lock) return screen.orientation.lock("landscape");
+        return null;
+      })
+      .catch(function () { /* not allowed here: the page as it is */ });
+  }
+
   // Keys: P pauses, Escape closes a menu, arrows turn
   window.addEventListener("keydown", function (event) {
     if (!started) return;
@@ -721,10 +866,13 @@
   // ---------------------------------------------------------------------------
 
   // Build the first level behind the start card; Play starts the clock (and lets the browser play sound)
+  setTouchMode(window.matchMedia("(pointer: coarse)").matches);
+  showHelp();
   game.startLevel(1);
   showEnergy();
   updatePointer();
   $("play").addEventListener("click", function () {
+    phoneScreen();
     $("start").hidden = true;
     started = true;
     updatePointer();
@@ -743,5 +891,7 @@
     lookAt: lookAt,
     hitAt: hitAt,
     openLevelPicker: openLevelPicker,
+    touchMode: function () { return touchMode; },
+    looking: function () { return { yaw: yaw, tilt: tilt }; },
   };
 })();

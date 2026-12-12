@@ -13,3 +13,11 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 
 - Steve: cut the Robot Boulder Tree panel on harriercarrier.com in half with a comic-book zigzag down the middle, Roblox on one side and this browser game on the other; two different pictures, each looking a bit different; do the same for Railhead and Beachhead
 - Built: `tools/make-banner.js` makes the two half pictures (Roblox store art with a one-line title and "A GAME ON ROBLOX"; a staged daytime view from behind the Guardian with "PLAY IN YOUR BROWSER"); the website's split panels are in the HarrierCarrierWebsite repo
+
+## 3. A phone version, then Google Play (2026-12-12)
+
+- Steve: can we make Robot Boulder Tree into a mobile game too? Is its close copy of The Sentinel an issue? And if we push it to Google Play?
+- Steve picked: its own repo `robot-boulder-tree-mobile` with touch controls, live on GitHub Pages first; the Google Play app once he's tried it on his phone
+- Built (v2): drag to look with the reticle fixed in the middle, hold ABSORB (drag with another finger to sweep), MAKE for the menu, bigger buttons, touch words on the start card, pause and help line, full screen held sideways on Play, a "turn your phone" cover when upright, smaller text on short screens; `tools/phone-shot.js` checks it all with real touch events
+- The copy question: game rules can't be copyrighted and the name, look, levels and sounds are our own; keep the word "Sentinel" out of the Play listing
+- Assumptions: the reticle stays in the middle on a phone (drag to aim) rather than following a finger; a real mouse moving switches back to the computer controls
