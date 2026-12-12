@@ -42,6 +42,11 @@
   const PICKER_NOTE = "Click anywhere else to carry on";
   const PICKER_NOTE_TOUCH = "Tap anywhere else to carry on";
 
+  // How far (radians) the player must turn for the tutorial's "look around" step, and how long the
+  // well-done words stay up on the level after the tutorial, in seconds
+  const TUTORIAL_LOOK = 20 * Math.PI / 180;
+  const WELL_DONE_TIME = 12;
+
   // Names shown in the menu and messages
   const KIND_NAMES = { tree: "Tree", rock: "Rock", robot: "Robot", sentry: "Sentry", guardian: "Guardian" };
 
@@ -141,6 +146,14 @@
   let touchMode = false;
   let dragFinger = null;
 
+  // Level 1's tutorial: which steps are done (null on other levels), how far the player has turned so far,
+  // which way they last faced, whether the tutorial was just finished, and the timer that hides its last words
+  let tutorial = null;
+  let turnedSoFar = 0;
+  let lastYaw = 0;
+  let tutorialFinished = false;
+  let tutorialTimer = null;
+
   // The open menu (the right-click menu or the level picker), and what the right-click menu was opened on
   let menuOpen = null;
   let menuTarget = null;
@@ -172,9 +185,83 @@
     touchMode = on;
     document.body.classList.toggle("touch", on);
     showHelp();
+    showTutorial();
 
     // Back to the mouse: no finger is turning the view any more
     if (!on) dragFinger = null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // The tutorial (level 1)
+  // ---------------------------------------------------------------------------
+
+  const tutorialBox = $("tutorial");
+
+  // Shows the tutorial's next step (mouse or touch words), or its well-done words once every step is done
+  function showTutorial() {
+    if (!tutorial && !tutorialFinished) return;
+    const index = tutorial ? Rules.Tutorial.current(tutorial) : null;
+    const count = tutorialBox.querySelector(".count");
+    const step = tutorialBox.querySelector(".step");
+    const note = tutorialBox.querySelector(".note");
+
+    // Every step done: the well-done words
+    if (index === null) {
+      count.textContent = "TUTORIAL DONE";
+      step.textContent = Rules.Tutorial.WELL_DONE;
+      note.textContent = "";
+      tutorialBox.hidden = false;
+      return;
+    }
+
+    // The next step, with the Guardian asleep under it
+    const words = Rules.Tutorial.STEPS[index];
+    count.textContent = "TUTORIAL: STEP " + (index + 1) + " OF " + Rules.Tutorial.COUNT;
+    step.textContent = touchMode ? words.touch : words.mouse;
+    note.textContent = Rules.Tutorial.ASLEEP;
+    tutorialBox.hidden = false;
+  }
+
+  // Ticks off a tutorial step if something done finishes it, with a flash of the box
+  function tickTutorial(happened) {
+    if (!tutorial || !happened) return;
+    if (!Rules.Tutorial.mark(tutorial, happened)) return;
+    if (Rules.Tutorial.current(tutorial) === null) tutorialFinished = true;
+    tutorialBox.classList.remove("ticked");
+    void tutorialBox.offsetWidth;
+    tutorialBox.classList.add("ticked");
+    showTutorial();
+  }
+
+  // A level starts: the tutorial on level 1; the well-done words for a while on the level after it; otherwise nothing
+  function startTutorialFor(level) {
+    clearTimeout(tutorialTimer);
+    if (level.tutorial) {
+      tutorial = Rules.Tutorial.start();
+      tutorialFinished = false;
+      turnedSoFar = 0;
+      lastYaw = yaw;
+      showTutorial();
+      return;
+    }
+    tutorial = null;
+    if (tutorialFinished) {
+      showTutorial();
+      tutorialTimer = setTimeout(function () {
+        tutorialFinished = false;
+        tutorialBox.hidden = true;
+      }, WELL_DONE_TIME * 1000);
+      return;
+    }
+    tutorialBox.hidden = true;
+  }
+
+  // Every frame on the tutorial: add up how far the player has turned, for the "look around" step
+  function watchTutorialLooking() {
+    if (!tutorial || tutorial[0]) return;
+    turnedSoFar += Math.abs(yaw - lastYaw);
+    lastYaw = yaw;
+    if (turnedSoFar >= TUTORIAL_LOOK) tickTutorial("looked");
   }
 
   // Shows the player's current energy
@@ -320,11 +407,15 @@
         break;
       case "level":
         showBanner(event.title, WIN, LEVEL_TIME);
+        startTutorialFor(game.level);
         break;
       case "paused":
         showPaused();
         break;
     }
+
+    // Anything done that ticks off a tutorial step
+    tickTutorial(Rules.Tutorial.happened(event));
   });
 
   // ---------------------------------------------------------------------------
@@ -622,6 +713,7 @@
 
     // Turn, unless a menu is open or the game is paused
     if (menuOpen === null && !game.paused && started) turn(seconds);
+    watchTutorialLooking();
 
     // Look out from the eyes
     if (game.player && game.player.eye) {
@@ -706,12 +798,15 @@
   const absorbButton = $("absorb-button");
   const makeButton = $("make-button");
 
-  // Any finger on the page turns the phone controls on; a real mouse moving turns them off
+  // Any finger on the page turns the phone controls on; a real mouse moving turns them off.
+  // (The browser also sends a still mouse "moving" when the page changes under it: that doesn't count.)
   window.addEventListener("pointerdown", function (event) {
     if (event.pointerType === "touch") setTouchMode(true);
   }, true);
   window.addEventListener("pointermove", function (event) {
-    if (event.pointerType === "mouse") setTouchMode(false);
+    if (event.pointerType !== "mouse") return;
+    const reallyMoved = event.movementX !== 0 || event.movementY !== 0;
+    if (reallyMoved) setTouchMode(false);
   });
 
   // A finger on the view: closes an open menu, or starts turning the view.
@@ -893,5 +988,6 @@
     openLevelPicker: openLevelPicker,
     touchMode: function () { return touchMode; },
     looking: function () { return { yaw: yaw, tilt: tilt }; },
+    tutorial: function () { return tutorial ? tutorial.slice() : null; },
   };
 })();

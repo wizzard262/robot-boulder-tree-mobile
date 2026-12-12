@@ -14,10 +14,10 @@
 
 ## Tests
 
-- `node tests/rules.test.js` (energy, stacking, watchers' rules, levels, pause clock, saved progress, shapes)
-- `node tests/landscape.test.js` (landscape rules, and **every level checked against the Roblox game's own numbers** in `tests/fixtures/roblox-levels.json`: corner heights, target, sentries, trees; made by running the Roblox modules in Lune)
+- `node tests/rules.test.js` (energy, stacking, watchers' rules, the 25 levels getting harder, the tutorial's steps, pause clock, saved progress, shapes)
+- `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its sentries)
 - `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle)
-- `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker)
+- `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
 - Add words to run only matching tests: `node tests/game.test.js "absorb"`
 
 ## Layout
@@ -27,7 +27,7 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 | File | What |
 |---|---|
 | `js/landscape.js` | Height map, tile shapes, top tile, flat tiles: a line-for-line port of `Landscape.luau` (grids count from 1 like Luau, so the numbers match) |
-| `js/rules.js` | Energy, Scenery, Guardian, Levels, Pause, Progress, Version: ports of the shared Luau modules |
+| `js/rules.js` | Energy, Scenery, Guardian, Levels (25), Tutorial, Pause, Progress, Version: ports of the shared Luau modules, plus the phone version's levels and tutorial |
 | `js/shapes.js` | Polyhedra (rock, cones, tubes, tapered boxes) |
 | `js/geometry.js` | World positions (same studs as Roblox: 8-stud squares, 4-stud steps, corner at 24,0,24) and **our own sight lines** (Roblox used its physics raycasts) |
 | `js/game.js` | Everything that happens, no drawing: stacks, absorbing, making, moving, watchers as a state machine on a game clock, levels, pause, saving. Events to the screen through `game.on` |
@@ -41,10 +41,16 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - One player (no server); `game.js` does what the server scripts did
 - Sight lines: the landscape is two triangles a square; for the player each thing is a few round shapes just inside its drawn outline; for the watchers each tree, rock and robot is a box filling its whole square, as tall as the thing (same rule as Roblox's blocker boxes)
 - Hatching is per sloped triangle (Roblox did it per wedge, two per triangle)
-- Saved progress is in the browser (`localStorage` key `robotBoulderTree.bestLevel`) instead of Roblox's DataStore
+- Saved progress is in the browser (`localStorage` key `robotBoulderTreeMobile.bestLevel`; its own key, as both versions share the github.io address) instead of Roblox's DataStore
 - Hiding the browser tab pauses (Roblox paused on its Esc menu); coming back carries on if hiding paused it
 - A start card with the controls and a Play button, because browsers won't play sound before a click
 - The start square can differ from Roblox's on some levels, as the sight stand-ins are close to but not exactly Roblox's meshes
+
+## 25 levels and the tutorial (v3)
+
+- Level 1 is the **tutorial**: low hills (14), lots of trees, no sentries, and the Guardian **asleep** (he never looks, turns or drains). A box top left shows six steps (look around, absorb a tree, make a robot, move into it, absorb the Guardian, finish), in mouse or touch words; each is ticked off when first done, in any order (`Rules.Tutorial`). Finishing it shows "well done" with a warning that from now on the Guardian turns; it stays up for 12 seconds on level 2
+- Levels 2 to 25 get harder step by step: hills 20 → 32, trees 30% → 8%, sentries 0 → 6, and each watcher's turn time 30 → 16 seconds (`turnSeconds`, new). Levels 2, 3, 5, 6, 8, 9 and 11 are the old eight's seeds; the others were picked so the climb from the start to the top grows from about 12 to 25 steps
+- Saved progress uses its own key, as both versions share the github.io address
 
 ## Phone controls (v2)
 

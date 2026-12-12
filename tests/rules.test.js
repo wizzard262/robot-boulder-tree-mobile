@@ -1,6 +1,6 @@
 // Tests for the plain rules (ported from the Roblox game's Lune tests). Run: node tests/rules.test.js
 const { test, check, near, finish } = require("./kit.js");
-const { Version, Energy, Scenery, Guardian, Levels, Pause, Progress } = require("../js/rules.js");
+const { Version, Energy, Scenery, Guardian, Levels, Tutorial, Pause, Progress } = require("../js/rules.js");
 const Landscape = require("../js/landscape.js");
 const Shapes = require("../js/shapes.js");
 
@@ -102,6 +102,9 @@ test("he drains rocks and robots but leaves trees, and turns only after 30 secon
   check(Guardian.wantsToDrain(2) && Guardian.wantsToDrain(3) && !Guardian.wantsToDrain(1));
   check(!Guardian.shouldTurn(29, false) && Guardian.shouldTurn(30, false) && !Guardian.shouldTurn(45, true));
 });
+test("a level's own turn time is used when it has one", function () {
+  check(!Guardian.shouldTurn(15, false, 16) && Guardian.shouldTurn(16, false, 16) && !Guardian.shouldTurn(20, true, 16));
+});
 test("draining the player takes one point; the last absorbs them", function () {
   const a = Guardian.drainPlayer(10), b = Guardian.drainPlayer(1), c = Guardian.drainPlayer(0);
   check(a.energy === 9 && a.taken && !a.absorbed, "10");
@@ -124,16 +127,69 @@ test("the watcher named is the Guardian if he's one of them", function () {
 });
 
 // ---- Levels
-test("eight levels, each taller with fewer trees; sentries 0, 0, 1, 1, 2, 2, 3, 3", function () {
-  check(Levels.COUNT === 8);
-  for (let n = 2; n <= 8; n++) check(Levels.get(n).maxHeight > Levels.get(n - 1).maxHeight && Levels.get(n).trees < Levels.get(n - 1).trees, "level " + n);
-  check(Levels.LIST.map(l => l.sentries).join(",") === "0,0,1,1,2,2,3,3");
+test("25 levels, numbered in order", function () {
+  check(Levels.COUNT === 25, String(Levels.COUNT));
+  Levels.LIST.forEach((level, i) => check(level.number === i + 1, "level " + i));
+});
+test("only level 1 is the tutorial, and it is the gentlest: lowest hills, most trees, no sentries", function () {
+  check(Levels.get(1).tutorial === true && Levels.LIST.filter(l => l.tutorial).length === 1);
+  const first = Levels.get(1);
+  check(Levels.LIST.every(l => l === first || (l.maxHeight > first.maxHeight && l.trees < first.trees)), "gentlest");
+  check(first.sentries === 0);
+});
+test("from level 2 on, each level is as hard or harder: as high, as few trees, as many sentries, turning as often", function () {
+  for (let n = 3; n <= Levels.COUNT; n++) {
+    const before = Levels.get(n - 1);
+    const now = Levels.get(n);
+    check(now.maxHeight >= before.maxHeight, "height at " + n);
+    check(now.trees <= before.trees, "trees at " + n);
+    check(now.sentries >= before.sentries, "sentries at " + n);
+    check(now.sentries > before.sentries || now.turnSeconds <= before.turnSeconds, "turn time at " + n);
+  }
+});
+test("the last level is much harder than level 2", function () {
+  const easy = Levels.get(2);
+  const hard = Levels.get(Levels.COUNT);
+  check(hard.maxHeight > easy.maxHeight && hard.trees < easy.trees && hard.sentries >= 5 && hard.turnSeconds < easy.turnSeconds);
+});
+test("every level has a different seed", function () {
+  const seeds = new Set(Levels.LIST.map(l => l.seed));
+  check(seeds.size === Levels.COUNT);
 });
 test("the next level follows on, and there is none after the last", function () {
-  check(Levels.nextAfter(1) === 2 && Levels.nextAfter(8) === null);
+  check(Levels.nextAfter(1) === 2 && Levels.nextAfter(24) === 25 && Levels.nextAfter(25) === null);
 });
-test("the level titles name the sentries", function () {
-  check(Levels.title(1) === "LEVEL 1 OF 8" && Levels.title(3) === "LEVEL 3 OF 8: 1 SENTRY" && Levels.title(8) === "LEVEL 8 OF 8: 3 SENTRIES");
+test("the level titles name the tutorial and the sentries", function () {
+  check(Levels.title(1) === "LEVEL 1 OF 25: TUTORIAL", Levels.title(1));
+  check(Levels.title(2) === "LEVEL 2 OF 25", Levels.title(2));
+  check(Levels.title(5) === "LEVEL 5 OF 25: 1 SENTRY", Levels.title(5));
+  check(Levels.title(25) === "LEVEL 25 OF 25: 6 SENTRIES", Levels.title(25));
+});
+
+// ---- Tutorial
+test("the tutorial has six steps, each with mouse and touch words", function () {
+  check(Tutorial.COUNT === 6);
+  check(Tutorial.STEPS.every(s => s.done && s.mouse && s.touch));
+});
+test("the tutorial shows the first step not yet done, in any order, and nothing once all are done", function () {
+  const done = Tutorial.start();
+  check(Tutorial.current(done) === 0);
+  check(Tutorial.mark(done, "madeRobot") && Tutorial.current(done) === 0, "a later step done first");
+  check(Tutorial.mark(done, "looked") && Tutorial.current(done) === 1, "skips past the robot already made");
+  check(!Tutorial.mark(done, "looked"), "the same step twice is no news");
+  check(!Tutorial.mark(done, "flew"), "unknown things do nothing");
+  for (const step of Tutorial.STEPS) Tutorial.mark(done, step.done);
+  check(Tutorial.current(done) === null);
+});
+test("game events become tutorial steps", function () {
+  check(Tutorial.happened({ type: "remove", thing: { kind: "tree" } }) === "absorbedTree");
+  check(Tutorial.happened({ type: "remove", thing: { kind: "guardian" } }) === "absorbedGuardian");
+  check(Tutorial.happened({ type: "remove", thing: { kind: "rock" } }) === null);
+  check(Tutorial.happened({ type: "add", thing: { kind: "robot" } }) === "madeRobot");
+  check(Tutorial.happened({ type: "add", thing: { kind: "tree" } }) === null);
+  check(Tutorial.happened({ type: "body" }) === "moved");
+  check(Tutorial.happened({ type: "win" }) === "won");
+  check(Tutorial.happened({ type: "energy", energy: 3 }) === null);
 });
 test("sentries take the highest squares that are spread out", function () {
   const tiles = [
@@ -158,11 +214,11 @@ test("the game clock stands still while paused, and pauses add up", function () 
 
 // ---- Progress
 test("nothing saved, or anything odd, means level 1; a saved level comes back (as a number or text)", function () {
-  check(Progress.fromSaved(null) === 1 && Progress.fromSaved(0) === 1 && Progress.fromSaved(9) === 1 && Progress.fromSaved(2.5) === 1 && Progress.fromSaved("x") === 1);
+  check(Progress.fromSaved(null) === 1 && Progress.fromSaved(0) === 1 && Progress.fromSaved(26) === 1 && Progress.fromSaved(2.5) === 1 && Progress.fromSaved("x") === 1);
   check(Progress.fromSaved(5) === 5 && Progress.fromSaved("5") === 5);
 });
 test("reaching a level only ever raises the best; any level up to it can be picked", function () {
-  check(Progress.afterReaching(1, 2) === 2 && Progress.afterReaching(5, 3) === 5 && Progress.afterReaching(8, 9) === 8);
+  check(Progress.afterReaching(1, 2) === 2 && Progress.afterReaching(5, 3) === 5 && Progress.afterReaching(25, 26) === 25);
   check(Progress.canPick(4, 4) && !Progress.canPick(4, 5) && !Progress.canPick(4, 0) && !Progress.canPick(4, "2"));
   check(Progress.choices(3).join(",") === "1,2,3");
 });

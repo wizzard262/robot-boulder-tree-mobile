@@ -1,5 +1,5 @@
 // Rules: the game's plain-number rules, ported from the Roblox game's shared modules
-// (Energy, Scenery, Guardian, Levels, Pause, Progress, Version). No drawing, so the tests run them in Node.
+// (Energy, Scenery, Guardian, Levels, Tutorial, Pause, Progress, Version). No drawing, so the tests run them in Node.
 (function (root) {
   "use strict";
 
@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 2,
+    NUMBER: 3,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -240,10 +240,12 @@
     return worth > Guardian.LEAVES_WORTH;
   };
 
-  // True if it's time to turn: long enough facing this way, and nothing left in view worth draining
-  Guardian.shouldTurn = function (secondsSinceTurn, hasWork) {
+  // True if it's time to turn: long enough facing this way (turnSeconds, the level's own, or the usual 30),
+  // and nothing left in view worth draining
+  Guardian.shouldTurn = function (secondsSinceTurn, hasWork, turnSeconds) {
     if (hasWork) return false;
-    return secondsSinceTurn >= Guardian.TURN_SECONDS;
+    const wait = turnSeconds || Guardian.TURN_SECONDS;
+    return secondsSinceTurn >= wait;
   };
 
   // Drains one point from the player: their new energy, whether a point was taken, and whether they're absorbed
@@ -275,16 +277,38 @@
   // ---------------------------------------------------------------------------
   const Levels = {};
 
-  // The levels, easiest first (the same seeds as the Roblox game, so the same landscapes)
+  // The levels, easiest first. Level 1 is the tutorial: low hills, lots of trees, and the Guardian asleep
+  // (he never turns or drains), with steps shown on the screen. After it, each level is as high or higher,
+  // has as few or fewer trees, as many or more sentries, and watchers that turn as often or more often.
+  // maxHeight: the tallest hill; trees: the share of flat squares with a tree; turnSeconds: how long each
+  // watcher faces one way before turning. Levels 2, 3, 5, 6, 8, 9 and 11 use the Roblox game's seeds; the
+  // other seeds were picked so the climb from the start square to the top grows from about 12 to 25 steps.
   Levels.LIST = [
-    { number: 1, seed: 2026, maxHeight: 20, trees: 0.30, sentries: 0 },
-    { number: 2, seed: 1066, maxHeight: 21, trees: 0.27, sentries: 0 },
-    { number: 3, seed: 1815, maxHeight: 22, trees: 0.25, sentries: 1 },
-    { number: 4, seed: 1969, maxHeight: 23, trees: 0.23, sentries: 1 },
-    { number: 5, seed: 2112, maxHeight: 24, trees: 0.21, sentries: 2 },
-    { number: 6, seed: 8086, maxHeight: 25, trees: 0.19, sentries: 2 },
-    { number: 7, seed: 6502, maxHeight: 26, trees: 0.17, sentries: 3 },
-    { number: 8, seed: 1984, maxHeight: 28, trees: 0.15, sentries: 3 },
+    { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, sentries: 0, turnSeconds: 30, tutorial: true },
+    { number: 2, seed: 2026, maxHeight: 20, trees: 0.30, sentries: 0, turnSeconds: 30 },
+    { number: 3, seed: 1066, maxHeight: 21, trees: 0.27, sentries: 0, turnSeconds: 30 },
+    { number: 4, seed: 1589, maxHeight: 21, trees: 0.26, sentries: 0, turnSeconds: 28 },
+    { number: 5, seed: 1815, maxHeight: 22, trees: 0.25, sentries: 1, turnSeconds: 30 },
+    { number: 6, seed: 1969, maxHeight: 23, trees: 0.23, sentries: 1, turnSeconds: 28 },
+    { number: 7, seed: 1667, maxHeight: 23, trees: 0.22, sentries: 1, turnSeconds: 26 },
+    { number: 8, seed: 2112, maxHeight: 24, trees: 0.21, sentries: 2, turnSeconds: 28 },
+    { number: 9, seed: 8086, maxHeight: 25, trees: 0.19, sentries: 2, turnSeconds: 26 },
+    { number: 10, seed: 1779, maxHeight: 25, trees: 0.19, sentries: 2, turnSeconds: 25 },
+    { number: 11, seed: 6502, maxHeight: 26, trees: 0.17, sentries: 3, turnSeconds: 26 },
+    { number: 12, seed: 1984, maxHeight: 27, trees: 0.15, sentries: 3, turnSeconds: 25 },
+    { number: 13, seed: 1805, maxHeight: 27, trees: 0.15, sentries: 3, turnSeconds: 24 },
+    { number: 14, seed: 1851, maxHeight: 28, trees: 0.15, sentries: 3, turnSeconds: 23 },
+    { number: 15, seed: 1915, maxHeight: 28, trees: 0.14, sentries: 4, turnSeconds: 24 },
+    { number: 16, seed: 1948, maxHeight: 29, trees: 0.14, sentries: 4, turnSeconds: 23 },
+    { number: 17, seed: 1961, maxHeight: 29, trees: 0.13, sentries: 4, turnSeconds: 22 },
+    { number: 18, seed: 1980, maxHeight: 30, trees: 0.13, sentries: 4, turnSeconds: 21 },
+    { number: 19, seed: 1989, maxHeight: 30, trees: 0.12, sentries: 5, turnSeconds: 22 },
+    { number: 20, seed: 2002, maxHeight: 30, trees: 0.12, sentries: 5, turnSeconds: 21 },
+    { number: 21, seed: 2015, maxHeight: 31, trees: 0.11, sentries: 5, turnSeconds: 20 },
+    { number: 22, seed: 3001, maxHeight: 31, trees: 0.11, sentries: 5, turnSeconds: 19 },
+    { number: 23, seed: 4006, maxHeight: 32, trees: 0.10, sentries: 6, turnSeconds: 19 },
+    { number: 24, seed: 7779, maxHeight: 32, trees: 0.10, sentries: 6, turnSeconds: 18 },
+    { number: 25, seed: 9999, maxHeight: 32, trees: 0.08, sentries: 6, turnSeconds: 16 },
   ];
   Levels.COUNT = Levels.LIST.length;
 
@@ -334,13 +358,89 @@
     return picked;
   };
 
-  // The words shown when a level starts, e.g. "LEVEL 3 OF 8: 1 SENTRY"
+  // The words shown when a level starts, e.g. "LEVEL 5 OF 25: 1 SENTRY", or "LEVEL 1 OF 25: TUTORIAL"
   Levels.title = function (number) {
     const level = Levels.get(number);
     const words = "LEVEL " + number + " OF " + Levels.COUNT;
+    if (level.tutorial) return words + ": TUTORIAL";
     if (level.sentries === 1) return words + ": 1 SENTRY";
     if (level.sentries > 1) return words + ": " + level.sentries + " SENTRIES";
     return words;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Tutorial: the steps shown on level 1, each ticked off when the player first does it, in any order.
+  // The step shown is the first one not yet done. Each has words for a mouse and for a phone.
+  // ---------------------------------------------------------------------------
+  const Tutorial = {};
+
+  Tutorial.STEPS = [
+    {
+      done: "looked",
+      mouse: "Look around: push the pointer to a screen edge, or use the arrow keys",
+      touch: "Look around: drag the landscape with one finger",
+    },
+    {
+      done: "absorbedTree",
+      mouse: "Point at the ground beside a tree (on its square) and hold the left button until the tree is gone. +1 energy",
+      touch: "Turn until the cross is on the ground beside a tree (on its square), then hold ABSORB until the tree is gone. +1 energy",
+    },
+    {
+      done: "madeRobot",
+      mouse: "Right click a flat square higher up and pick Robot (costs 3)",
+      touch: "Put the cross on a flat square higher up, tap MAKE and pick Robot (costs 3)",
+    },
+    {
+      done: "moved",
+      mouse: "Right click your new robot and pick Move into robot. You look out from up there now",
+      touch: "Put the cross on your new robot, tap MAKE and pick Move into robot. You look out from up there now",
+    },
+    {
+      done: "absorbedGuardian",
+      mouse: "Keep climbing until you can see the Guardian on the top square, by the red beam. Hold the left button on the ground of his square to absorb him",
+      touch: "Keep climbing until you can see the Guardian on the top square, by the red beam. Put the cross on the ground of his square and hold ABSORB",
+    },
+    {
+      done: "won",
+      mouse: "Make a robot on his square and move into it to finish",
+      touch: "Make a robot on his square and move into it to finish",
+    },
+  ];
+  Tutorial.COUNT = Tutorial.STEPS.length;
+
+  // Shown under the step while the tutorial is on, and once it's finished
+  Tutorial.ASLEEP = "The Guardian is asleep on this level";
+  Tutorial.WELL_DONE = "Well done! From now on the Guardian turns: if he sees you, he drains your energy. Stay out of the hatched views";
+
+  // A fresh tutorial: nothing done yet
+  Tutorial.start = function () {
+    return Tutorial.STEPS.map(function () { return false; });
+  };
+
+  // What a game event means for the tutorial, or null: a tree taken in, a robot made, moving into a robot,
+  // the Guardian taken in, winning. (Events from building the level come before it starts, so they don't count.)
+  Tutorial.happened = function (event) {
+    const kind = event.thing ? event.thing.kind : null;
+    if (event.type === "remove" && kind === "tree") return "absorbedTree";
+    if (event.type === "remove" && kind === "guardian") return "absorbedGuardian";
+    if (event.type === "add" && kind === "robot") return "madeRobot";
+    if (event.type === "body") return "moved";
+    if (event.type === "win") return "won";
+    return null;
+  };
+
+  // Ticks off the step that something done finishes; true if that was news
+  Tutorial.mark = function (done, happened) {
+    const index = Tutorial.STEPS.findIndex(function (step) { return step.done === happened; });
+    if (index === -1 || done[index]) return false;
+    done[index] = true;
+    return true;
+  };
+
+  // The number (from 0) of the step to show: the first not yet done, or null once all are done
+  Tutorial.current = function (done) {
+    const index = done.indexOf(false);
+    return index === -1 ? null : index;
   };
 
   // ---------------------------------------------------------------------------
@@ -409,7 +509,7 @@
     return list;
   };
 
-  const Rules = { Version, Energy, Scenery, Guardian, Levels, Pause, Progress };
+  const Rules = { Version, Energy, Scenery, Guardian, Levels, Tutorial, Pause, Progress };
   if (typeof module !== "undefined" && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(this);

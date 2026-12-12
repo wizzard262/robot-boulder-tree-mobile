@@ -3,7 +3,10 @@
 const { test, check, near, finish } = require("./kit.js");
 const Game = require("../js/game.js");
 const Geometry = require("../js/geometry.js");
-const { Guardian, Energy } = require("../js/rules.js");
+const { Guardian, Energy, Levels } = require("../js/rules.js");
+
+// The first ordinary level (level 1 is the tutorial, where the Guardian sleeps); it is the old level 1
+const PLAIN = 2;
 
 // A memory stand-in for the browser's localStorage
 function memoryStorage() {
@@ -16,7 +19,7 @@ function newGame(level, storage) {
   const game = new Game({ random: () => 0.3, storage: storage || memoryStorage() });
   game.events = [];
   game.on(e => game.events.push(e));
-  game.startLevel(level || 1);
+  game.startLevel(level || PLAIN);
   return game;
 }
 
@@ -69,7 +72,7 @@ function eyesAt(game, point) {
 // ---------------------------------------------------------------------------
 
 test("a line through a hill is blocked; the same line lifted high above it is clear", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const t = game.target.top;
   const low = Geometry.canSee(game.terrain, null, { x: 30, y: 10, z: 30 }, { x: t.x, y: t.y + 0.3, z: t.z }, {});
   const high = Geometry.canSee(game.terrain, null, { x: t.x, y: t.y + 200, z: t.z + 1 }, { x: t.x, y: t.y + 0.3, z: t.z }, {});
@@ -78,7 +81,7 @@ test("a line through a hill is blocked; the same line lifted high above it is cl
 });
 
 test("a tree blocks the watchers across its whole square, but the player sees past its side", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const tree = game.allThings().find(t => t.kind === "tree");
   const f = tree.foot;
   // A level line 3.5 studs to the side of the trunk, at head height, across the tree's square
@@ -99,7 +102,7 @@ test("a tree blocks the watchers across its whole square, but the player sees pa
 // ---------------------------------------------------------------------------
 
 test("every level starts with the player in a robot with 10 energy, away from the edge, the Guardian on the target", function () {
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= Levels.COUNT; n++) {
     const game = newGame(n);
     const p = game.player;
     check(p.energy === 10 && !p.dead && p.body && p.body.owned && p.body.kind === "robot", "level " + n + " player");
@@ -109,12 +112,12 @@ test("every level starts with the player in a robot with 10 energy, away from th
     const top = game.topOn(game.target.x, game.target.z);
     check(top && top.kind === "guardian", "level " + n + " Guardian");
     check(game.watchers.length === 1 + game.watchers.filter(w => w.thing.kind === "sentry").length, "watchers");
-    check(game.watchers.filter(w => w.thing.kind === "sentry").length === [0, 0, 1, 1, 2, 2, 3, 3][n - 1], "level " + n + " sentries");
+    check(game.watchers.filter(w => w.thing.kind === "sentry").length === Levels.get(n).sentries, "level " + n + " sentries");
   }
 });
 
 test("the watchers start facing away from the player", function () {
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= Levels.COUNT; n++) {
     const game = newGame(n);
     const body = game.player.body.foot;
     for (const w of game.watchers) {
@@ -124,7 +127,7 @@ test("the watchers start facing away from the player", function () {
 });
 
 test("the start square can see the ground of at least 3 higher free squares", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const body = game.player.body;
   game.takeOffStack(body);
   check(game.canSeeHigherGround(game.startTile));
@@ -132,10 +135,10 @@ test("the start square can see the ground of at least 3 higher free squares", fu
 
 test("starting a level keeps it as reached", function () {
   const storage = memoryStorage();
-  const game = newGame(1, storage);
+  const game = newGame(PLAIN, storage);
   game.best = 3;
   game.startLevel(3);
-  check(storage.kept["robotBoulderTree.bestLevel"] === "3", JSON.stringify(storage.kept));
+  check(storage.kept["robotBoulderTreeMobile.bestLevel"] === "3", JSON.stringify(storage.kept));
   const again = new Game({ storage: storage });
   check(again.best === 3, "read back");
 });
@@ -156,7 +159,7 @@ function visibleTreeSquare(game) {
 }
 
 test("absorbing a tree takes 0.7 seconds and gives 1 energy; the tree fades", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   eyesAt(game, { x: 152, y: 400, z: 152 });
   const found = visibleTreeSquare(game);
   check(found, "no visible tree");
@@ -171,7 +174,7 @@ test("absorbing a tree takes 0.7 seconds and gives 1 energy; the tree fades", fu
 });
 
 test("absorbing refuses a thing, a slope, a bare square, and a square out of sight", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const tree = game.allThings().find(t => t.kind === "tree");
   check(game.absorb({ thing: tree }, tree.foot).reason === "Point at the ground under it", "thing");
   let slope = null;
@@ -180,14 +183,14 @@ test("absorbing refuses a thing, a slope, a bare square, and a square out of sig
   eyesAt(game, { x: 152, y: 400, z: 152 });
   const bare = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && game.playerCanSee({ x: groundOf(game, t.x, t.z).x, y: groundOf(game, t.x, t.z).y + 0.3, z: groundOf(game, t.x, t.z).z }, { allowedTile: t }));
   check(game.absorb({ tileX: bare.x, tileZ: bare.z }, groundOf(game, bare.x, bare.z)).reason === "Nothing on that square", "bare");
-  const fresh = newGame(1);
+  const fresh = newGame(PLAIN);
   const g = groundOf(fresh, tree.x, tree.z);
   eyesAt(fresh, eyesThatCantSee(fresh, { x: g.x, y: g.y + 0.3, z: g.z }));
   check(fresh.absorb({ tileX: tree.x, tileZ: tree.z }, g).reason === "You can't see that square", "out of sight");
 });
 
 test("a robot on two rocks drains RBB, BBB, TBB, BB, TB, B, T, empty: 7 points", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   eyesAt(game, { x: 152, y: 400, z: 152 });
   game.player.energy = 30;
   const bare = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && game.make("rock", { tileX: t.x, tileZ: t.z }).ok);
@@ -206,7 +209,7 @@ test("a robot on two rocks drains RBB, BBB, TBB, BB, TB, B, T, empty: 7 points",
 });
 
 test("letting go stops absorbing", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   eyesAt(game, { x: 152, y: 400, z: 152 });
   const found = visibleTreeSquare(game);
   game.absorb({ tileX: found.tree.x, tileZ: found.tree.z }, found.point);
@@ -221,7 +224,7 @@ test("letting go stops absorbing", function () {
 // ---------------------------------------------------------------------------
 
 test("making costs energy, stacks only on ground or rock, and needs sight and energy", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   eyesAt(game, { x: 152, y: 400, z: 152 });
   const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && game.make("rock", { tileX: t.x, tileZ: t.z }).ok);
   check(game.player.energy === 8, "rock costs 2");
@@ -238,7 +241,7 @@ test("making costs energy, stacks only on ground or rock, and needs sight and en
 });
 
 test("moving into a robot: the eyes move into its head, the old body becomes a plain robot facing back", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const oldBody = game.player.body;
   const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && game.make("robot", { tileX: t.x, tileZ: t.z }).ok);
   check(tile, "made a robot");
@@ -259,7 +262,7 @@ test("moving into a robot: the eyes move into its head, the old body becomes a p
 // ---------------------------------------------------------------------------
 
 test("the Guardian drains a rock he can see down to a tree, and plants a new tree somewhere", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const tile = squareInGuardiansView(game);
   check(tile, "no square in his view");
   const trees = game.allThings().filter(t => t.kind === "tree").length;
@@ -272,7 +275,7 @@ test("the Guardian drains a rock he can see down to a tree, and plants a new tre
 });
 
 test("the hatching shows where the Guardian looks", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const tile = squareInGuardiansView(game);
   run(game, 0.1);
   const surface = game.surfaces.find(s => s.flat && s.x === tile.x && s.z === tile.z);
@@ -281,7 +284,7 @@ test("the hatching shows where the Guardian looks", function () {
 });
 
 test("seen by the Guardian: the warning, 1 energy every 2 seconds, absorbed at 0, the level again after 5 seconds", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const tile = squareInGuardiansView(game);
   const robot = game.addThing("robot", tile.x, tile.z);
   game.enterBody(robot, game.middle);
@@ -295,12 +298,12 @@ test("seen by the Guardian: the warning, 1 energy every 2 seconds, absorbed at 0
   check(!game.player.watched, "the warning goes once absorbed");
   const starts = game.events.filter(e => e.type === "levelStart").length;
   run(game, 5.2);
-  check(game.events.filter(e => e.type === "levelStart").length === starts + 1 && game.number === 1, "level again");
+  check(game.events.filter(e => e.type === "levelStart").length === starts + 1 && game.number === PLAIN, "level again");
   check(!game.player.dead && game.player.energy === 10, "fresh player");
 });
 
 test("a tree between the Guardian and the player hides them; up on rocks above it they are seen", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const w = guardianOf(game);
   // A square in view with a free flat square nearer him in between, on the line
   let pair = null;
@@ -335,7 +338,7 @@ test("a tree between the Guardian and the player hides them; up on rocks above i
 });
 
 test("with nothing to drain, a watcher turns an eighth of a circle after 30 seconds", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const w = guardianOf(game);
   const before = w.thing.facing;
   run(game, 29);
@@ -346,7 +349,7 @@ test("with nothing to drain, a watcher turns an eighth of a circle after 30 seco
 });
 
 test("absorbing the Guardian takes 5 points; then he stops watching and his hatching goes", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   run(game, 0.5);
   const t = game.target;
   for (let i = 0; i < 4; i++) check(game.drainTop(t.x, t.z), "point " + i);
@@ -361,7 +364,7 @@ test("absorbing the Guardian takes 5 points; then he stops watching and his hatc
 // ---------------------------------------------------------------------------
 
 test("while paused nothing moves and every action is refused", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const tile = squareInGuardiansView(game);
   const robot = game.addThing("robot", tile.x, tile.z);
   game.enterBody(robot, game.middle);
@@ -391,32 +394,60 @@ function reachTarget(game) {
 }
 
 test("moving into a robot on the target wins: fireworks, then the next level after 8 seconds", function () {
-  const game = newGame(1);
+  const game = newGame(PLAIN);
   const result = reachTarget(game);
   check(result.ok, result.reason);
   check(game.events.some(e => e.type === "win"), "win");
   run(game, 7.5);
-  check(game.number === 1, "too soon");
+  check(game.number === PLAIN, "too soon");
   run(game, 1);
-  check(game.number === 2, "level " + game.number);
-  check(game.best === 2, "best " + game.best);
+  check(game.number === PLAIN + 1, "level " + game.number);
+  check(game.best === PLAIN + 1, "best " + game.best);
 });
 
 test("after the last level: all levels done, no next level", function () {
-  const game = newGame(1);
-  game.best = 8;
-  game.startLevel(8);
+  const game = newGame(PLAIN);
+  game.best = Levels.COUNT;
+  game.startLevel(Levels.COUNT);
   reachTarget(game);
   check(game.events.some(e => e.type === "finished"), "finished");
   run(game, 10);
-  check(game.number === 8, "stays on level 8");
+  check(game.number === Levels.COUNT, "stays on the last level");
 });
 
 test("the level picker only starts levels reached", function () {
-  const game = newGame(1);
-  check(!game.pickLevel(3) && game.number === 1, "level 3 not reached");
+  const game = newGame(PLAIN);
+  check(!game.pickLevel(3) && game.number === PLAIN, "level 3 not reached");
   game.best = 3;
   check(game.pickLevel(3) && game.number === 3, "level 3 reached");
+});
+
+// ---- The tutorial (level 1)
+test("on the tutorial the Guardian is asleep: standing in his view for a minute costs nothing", function () {
+  const game = newGame(1);
+  const guardian = guardianOf(game);
+  const body = game.player.body.foot;
+  guardian.thing.facing = Guardian.facingToward(body.x - guardian.thing.foot.x, body.z - guardian.thing.foot.z);
+  const facing = guardian.thing.facing;
+  run(game, 60);
+  check(game.player.energy === 10 && !game.player.dead, "energy " + game.player.energy);
+  check(guardian.thing.facing === facing, "he turned");
+  check(!game.events.some(e => e.type === "watched" && e.watched), "warned");
+});
+test("on level 2 the Guardian is awake and turns after the level's turn time", function () {
+  const game = newGame(2);
+  const guardian = guardianOf(game);
+  const facing = guardian.thing.facing;
+  run(game, Levels.get(2).turnSeconds + 3);
+  check(guardian.thing.facing !== facing, "he never turned");
+});
+test("watchers on a later level turn sooner", function () {
+  const game = newGame(Levels.COUNT);
+  const guardian = guardianOf(game);
+  const facing = guardian.thing.facing;
+  run(game, Levels.get(Levels.COUNT).turnSeconds + 3);
+  check(Levels.get(Levels.COUNT).turnSeconds < 30, "turn time");
+  check(guardian.thing.facing !== facing || guardian.phase !== "wait", "he never turned");
 });
 
 finish();

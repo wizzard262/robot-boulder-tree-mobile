@@ -43,7 +43,7 @@
   const HORIZON_DISTANCE = 0.85;
 
   // Where the highest level reached is kept between visits
-  const SAVE_KEY = "robotBoulderTree.bestLevel";
+  const SAVE_KEY = "robotBoulderTreeMobile.bestLevel";
 
   // Makes a game. options.random = random numbers for trees the watchers plant and which way they turn (Math.random);
   // options.storage = somewhere to keep the highest level reached ({ getItem, setItem }, like localStorage)
@@ -658,7 +658,7 @@
       watcher.phase = "drain";
       watcher.seen = seen;
       watcher.until = this.time + Guardian.DRAIN_SECONDS;
-    } else if (Guardian.shouldTurn(this.time - watcher.lastTurn, hasWork)) {
+    } else if (Guardian.shouldTurn(this.time - watcher.lastTurn, hasWork, this.level.turnSeconds)) {
       this.emit("sound", { name: "grind" });
       watcher.phase = "turn";
       watcher.turnFrom = watcher.thing.facing;
@@ -708,6 +708,7 @@
     const level = Levels.get(number);
     const size = Geometry.LANDSCAPE_SIZE;
     this.number = number;
+    this.level = level;
     this.pending = null;
     this.setPaused(false);
 
@@ -754,13 +755,13 @@
     this.enterBody(body, this.middle);
     this.startTile = startTile;
 
-    // The watchers, the Guardian first: each turns his own way; their first turns are spread over the 30 seconds;
+    // The watchers, the Guardian first: each turns his own way; their first turns are spread over the level's turn time;
     // they all start facing away from the player
     const watcherThings = [this.topOn(top.x, top.z)].concat(sentrySquares.map(function (square) {
       return this.topOn(square.x, square.z);
     }, this));
     watcherThings.forEach(function (thing, index) {
-      const headStart = Guardian.TURN_SECONDS * index / watcherThings.length;
+      const headStart = level.turnSeconds * index / watcherThings.length;
       thing.facing = Guardian.facingAwayFrom(body.foot.x - thing.foot.x, body.foot.z - thing.foot.z);
       this.watchers.push({
         id: index + 1,
@@ -797,6 +798,9 @@
     if (this.paused || !this.terrain) return;
     this.time += seconds;
     this.updateAbsorbing();
+
+    // On the tutorial the Guardian is asleep: he never looks, turns or drains
+    if (this.level.tutorial) return;
     for (const watcher of this.watchers) this.updateWatcher(watcher);
   };
 

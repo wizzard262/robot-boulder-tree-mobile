@@ -30,6 +30,27 @@ body.pointer #view { cursor: default; }
 #help { bottom: 12px; left: 220px; right: 70px; font-size: 14px; }
 #version { bottom: 6px; right: 8px; font-size: 12px; opacity: 0.7; }
 
+/* Level 1's tutorial: the next step, top left */
+#tutorial {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  width: 300px;
+  background: rgba(20,20,40,0.88);
+  border: 2px solid #e2d65c;
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  z-index: 13;
+  pointer-events: none;
+}
+#tutorial[hidden] { display: none; }
+#tutorial .count { font-weight: 800; color: #e2d65c; font-size: 13px; letter-spacing: 1px; }
+#tutorial .step { margin: 4px 0; font-weight: 600; }
+#tutorial .note { font-size: 12px; color: #9a9ab4; }
+#tutorial.ticked { animation: ticked 0.6s ease-out; }
+@keyframes ticked { 0% { border-color: #7cff7c; transform: scale(1.04); } 100% { border-color: #e2d65c; transform: scale(1); } }
+
 /* The reticle: a white cross with a dark edge */
 #reticle { position: fixed; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; z-index: 10; }
 #reticle .bar { position: absolute; background: #fff; box-shadow: 0 0 0 1px #000; }
@@ -144,4 +165,7 @@ body.touch #help { left: 220px; right: 230px; font-size: 12px; }
   .card ul { margin: 6px 0 10px; line-height: 1.35; font-size: 13px; }
   .card button { font-size: 18px; padding: 8px 32px; }
   body.touch #help { display: none; }
+  #tutorial { top: 6px; left: 6px; width: 250px; padding: 5px 8px; font-size: 12px; }
+  #tutorial .count { font-size: 11px; }
+  #tutorial .note { font-size: 11px; }
 }

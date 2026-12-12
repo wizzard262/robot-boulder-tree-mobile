@@ -21,3 +21,9 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Built (v2): drag to look with the reticle fixed in the middle, hold ABSORB (drag with another finger to sweep), MAKE for the menu, bigger buttons, touch words on the start card, pause and help line, full screen held sideways on Play, a "turn your phone" cover when upright, smaller text on short screens; `tools/phone-shot.js` checks it all with real touch events
 - The copy question: game rules can't be copyrighted and the name, look, levels and sounds are our own; keep the word "Sentinel" out of the Play listing
 - Assumptions: the reticle stays in the middle on a phone (drag to aim) rather than following a finger; a real mouse moving switches back to the computer controls
+
+## 4. 25 levels, easy to hard, level 1 a tutorial (2026-12-12)
+
+- Steve: expand it to 25 levels, from easy to harder, and make level 1 a tutorial
+- Built (v3): level 1 is a gentle landscape with the Guardian asleep and a six-step guide in a box top left (mouse or touch words, ticked off in any order); levels 2 to 25 rise in hill height, lose trees, gain sentries (up to 6) and watchers turn more often (30 down to 16 seconds)
+- Assumptions: the Guardian sleeps on the tutorial so nothing can go wrong while learning; the old eight levels' seeds are kept where they fit the curve; the new seeds were picked so the climb grows; saved progress has its own key (both versions live on the same github.io address, so the computer version's best level no longer carries over)

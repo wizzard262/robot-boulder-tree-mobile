@@ -1,4 +1,4 @@
-// Tests for the landscape, including a check that every level is exactly the Roblox game's landscape.
+// Tests for the landscape, including a check that the Roblox game's eight levels come out exactly as in Roblox.
 // Run: node tests/landscape.test.js
 // The Roblox numbers (tests/fixtures/roblox-levels.json) were made by running the Roblox game's own
 // Landscape, Levels and Scenery code in Lune: corner heights, the top square, the sentries' and trees' squares.
@@ -72,9 +72,20 @@ test("flat tiles leaves out the skipped tile and every slope", function () {
   check(tiles.every(t => Landscape.tileShape(corners, t.x, t.z).flat), "slope listed");
 });
 
-// Every level, against the Roblox game's own numbers
-Levels.LIST.forEach(function (level) {
-  test("level " + level.number + " is exactly the Roblox game's landscape, target, sentries and trees", function () {
+// The Roblox game's eight levels (the phone version has its own 25, in rules.js): the landscape code must still
+// make exactly the Roblox game's landscapes from them
+const ROBLOX_LEVELS = [
+  { number: 1, seed: 2026, maxHeight: 20, trees: 0.30, sentries: 0 },
+  { number: 2, seed: 1066, maxHeight: 21, trees: 0.27, sentries: 0 },
+  { number: 3, seed: 1815, maxHeight: 22, trees: 0.25, sentries: 1 },
+  { number: 4, seed: 1969, maxHeight: 23, trees: 0.23, sentries: 1 },
+  { number: 5, seed: 2112, maxHeight: 24, trees: 0.21, sentries: 2 },
+  { number: 6, seed: 8086, maxHeight: 25, trees: 0.19, sentries: 2 },
+  { number: 7, seed: 6502, maxHeight: 26, trees: 0.17, sentries: 3 },
+  { number: 8, seed: 1984, maxHeight: 28, trees: 0.15, sentries: 3 },
+];
+ROBLOX_LEVELS.forEach(function (level) {
+  test("Roblox level " + level.number + " is exactly the Roblox game's landscape, target, sentries and trees", function () {
     const want = roblox[level.number - 1];
     const corners = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
     for (let x = 1; x <= SIZE + 1; x++) for (let z = 1; z <= SIZE + 1; z++) {
@@ -89,6 +100,17 @@ Levels.LIST.forEach(function (level) {
     const free = candidates.filter(t => !sentries.some(s => s.x === t.x && s.z === t.z));
     const trees = Scenery.place(free, { tree: level.trees }, Landscape.makeRandom(level.seed + 1));
     check(JSON.stringify(trees.map(t => [t.x, t.z])) === JSON.stringify(want.trees), "trees");
+  });
+});
+
+// Every level of this version builds properly
+Levels.LIST.forEach(function (level) {
+  test("level " + level.number + " has room for all its sentries", function () {
+    const corners = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
+    const top = Landscape.findTopTile(corners, SIZE);
+    const candidates = Landscape.flatTiles(corners, SIZE, top.x, top.z);
+    const sentries = Levels.sentrySquares(candidates, SIZE, top.x, top.z, level.sentries);
+    check(sentries.length === level.sentries, sentries.length + " of " + level.sentries + " sentries");
   });
 });
 

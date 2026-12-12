@@ -39,6 +39,9 @@ const PHONE = { width: 844, height: 390 };
   await shot("level-1");
   report(await page.evaluate(() => Play.touchMode()), "phone controls are on");
   report(await page.isVisible("#absorb-button") && await page.isVisible("#make-button"), "ABSORB and MAKE buttons show");
+  const tutorialStep = async () => (await page.textContent("#tutorial .count")) + " | " + (await page.textContent("#tutorial .step"));
+  const firstStep = await tutorialStep();
+  report(await page.isVisible("#tutorial") && firstStep.includes("STEP 1 OF 6") && firstStep.includes("drag"), "level 1 shows the tutorial's first step in touch words: " + firstStep);
 
   // One finger dragged right: the view turns left (yaw goes up)
   const before = await page.evaluate(() => Play.looking());
@@ -49,6 +52,8 @@ const PHONE = { width: 844, height: 390 };
   report(after.yaw > before.yaw + 0.1, "dragging right turned the view left: yaw " + before.yaw.toFixed(2) + " -> " + after.yaw.toFixed(2));
   report(await page.evaluate(() => Play.game.player.energy) === 10 && !(await page.textContent("#message")), "a drag absorbs nothing by itself");
   await shot("dragged");
+  const secondStep = await tutorialStep();
+  report(secondStep.includes("STEP 2 OF 6") && secondStep.includes("ABSORB"), "looking around ticks off step 1: " + secondStep);
 
   // Point the cross in the middle at the ground of a square with a tree on it
   const pointed = await page.evaluate(size => {
@@ -86,6 +91,8 @@ const PHONE = { width: 844, height: 390 };
     const said = await page.textContent("#message");
     report(energyAfter === energyBefore + 1, "holding ABSORB took the tree: energy " + energyBefore + " -> " + energyAfter + (said ? " (said: " + said + ")" : ""));
     report(!(await page.getAttribute("#absorb-button", "class")).includes("held"), "letting go of ABSORB lets the button go");
+    const thirdStep = await tutorialStep();
+    report(thirdStep.includes("STEP 3 OF 6") && thirdStep.includes("MAKE"), "absorbing a tree ticks off step 2: " + thirdStep);
   }
 
   // Tap MAKE with the cross on the now bare square: the make menu; pick Tree
@@ -99,6 +106,7 @@ const PHONE = { width: 844, height: 390 };
     const top = await page.evaluate(spot => { const t = Play.game.topOn(spot.x, spot.z); return t ? t.kind : null; }, pointed);
     report(top === "tree", "picking Tree made a tree there: " + top);
     await shot("made-tree");
+    report((await tutorialStep()).includes("STEP 3 OF 6"), "making a tree is not making a robot: still step 3");
   }
 
   // A tap on the view closes an open menu without absorbing
@@ -126,6 +134,23 @@ const PHONE = { width: 844, height: 390 };
   await shot("paused");
   report(await page.isVisible("#pause-cover .touch-only") && !(await page.isVisible("#pause-cover .mouse-only")), "pause shows the touch words");
   await page.tap("#pause-button");
+
+  // Finish the tutorial by hand (Guardian absorbed, a robot on his square, moved in): well done, then level 2
+  await page.evaluate(() => {
+    const g = Play.game;
+    const t = g.target;
+    for (let i = 0; i < 5; i++) g.drainTop(t.x, t.z);
+    g.player.energy = 20;
+    g.player.eye = { x: t.top.x + 20, y: t.top.y + 12, z: t.top.z + 20 };
+    g.make("robot", { tileX: t.x, tileZ: t.z });
+    g.transfer(g.topOn(t.x, t.z));
+  });
+  await page.waitForTimeout(1500);
+  await shot("tutorial-done");
+  report((await tutorialStep()).includes("TUTORIAL DONE"), "finishing the tutorial says well done");
+  await page.waitForTimeout(8000);
+  const levelNow = await page.evaluate(() => Play.game.number);
+  report(levelNow === 2 && await page.isVisible("#tutorial"), "level 2 follows, with the well-done words still up for a while (level " + levelNow + ")");
 
   // Held upright: asked to turn sideways
   await page.setViewportSize({ width: 390, height: 844 });
