@@ -1,4 +1,5 @@
-// Sound: our own sound effects (made from scratch for the Roblox game by its tools/make_sounds.py), played from sounds/.
+// Sound: our own sound effects (made from scratch for the Roblox game by its tools/make_sounds.py; beam remade here
+//   by tools/make-beam.py as a sparkling sci-fi shimmer), played from sounds/.
 //   suck (absorbing), blow (making), beam (moving into a robot), fireworks (winning),
 //   grind (a watcher turning), guardiansuck (a watcher draining), buzz (looped while a watcher sees you)
 (function (root) {

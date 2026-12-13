@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Robot Boulder Tree</title>
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <!-- the 3D view fills the window -->
@@ -31,13 +31,42 @@
 <button id="pause-button" class="corner">Pause</button>
 <div id="zoom-label"></div>
 
-<!-- phones: hold LOOK (bottom left) and push to turn; the buttons along the bottom act on what's under the cross -->
+<!-- the build buttons' pictures, drawn in the game's own colours; each button shows one with <use> -->
+<svg class="icons" aria-hidden="true">
+  <!-- a tree: a square trunk and three tiers of needles, lit on the left -->
+  <symbol id="icon-tree" viewBox="0 0 32 32">
+    <rect x="14.5" y="24" width="3" height="6" fill="#6e4628"/>
+    <polygon points="16,12 5,25 16,25" fill="#288c40"/><polygon points="16,12 27,25 16,25" fill="#1c6832"/>
+    <polygon points="16,7 7,19 16,19" fill="#288c40"/><polygon points="16,7 25,19 16,19" fill="#1c6832"/>
+    <polygon points="16,2 9,13 16,13" fill="#288c40"/><polygon points="16,2 23,13 16,13" fill="#1c6832"/>
+  </symbol>
+  <!-- a rock: a grey many-sided boulder, lit on top -->
+  <symbol id="icon-rock" viewBox="0 0 32 32">
+    <polygon points="6,22 4,15 9,8 17,6 25,9 28,16 26,23 17,27 9,26" fill="#70707c"/>
+    <polygon points="4,15 9,8 17,6 25,9 20,14 11,16 6,22" fill="#a0a0aa"/>
+    <polygon points="11,16 20,14 26,23 17,27 9,26 6,22" fill="#8c8c96"/>
+  </symbol>
+  <!-- a robot: two legs, a tapered body, a head with a dark visor and a red eye -->
+  <symbol id="icon-robot" viewBox="0 0 32 32">
+    <rect x="11" y="24" width="3.5" height="6" fill="#b0b0be"/><rect x="17.5" y="24" width="3.5" height="6" fill="#b0b0be"/>
+    <polygon points="9,24 16,24 16,13 11,13" fill="#d7d7e1"/><polygon points="16,24 23,24 21,13 16,13" fill="#b0b0be"/>
+    <rect x="11.5" y="3" width="9" height="9" fill="#d7d7e1"/>
+    <rect x="12.5" y="5.5" width="7" height="3.5" fill="#1e1e28"/><circle cx="16" cy="7.25" r="1.3" fill="#ff4632"/>
+  </symbol>
+  <!-- transfer: a yellow arrow going into a robot -->
+  <symbol id="icon-transfer" viewBox="0 0 32 32">
+    <use href="#icon-robot" x="8" y="2" width="26" height="26"/>
+    <rect x="1" y="14" width="9" height="4" fill="#e2d65c"/><polygon points="9,10 15,16 9,22" fill="#e2d65c"/>
+  </symbol>
+</svg>
+
+<!-- phones: hold LOOK (a quarter of the way in from the left) and push to turn; the build buttons in the middle act on what's under the cross -->
 <div id="look-pad" class="touch-only"><div class="knob"></div><small>LOOK</small></div>
 <div id="build-bar" class="touch-only">
-  <button class="build" data-kind="tree">TREE<small>1</small></button>
-  <button class="build" data-kind="rock">ROCK<small>2</small></button>
-  <button class="build" data-kind="robot">ROBOT<small>3</small></button>
-  <button class="build" id="transfer-button">TRANSFER</button>
+  <button class="build" data-kind="tree" aria-label="Tree"><svg><use href="#icon-tree"/></svg><small>TREE 1</small></button>
+  <button class="build" data-kind="rock" aria-label="Rock"><svg><use href="#icon-rock"/></svg><small>ROCK 2</small></button>
+  <button class="build" data-kind="robot" aria-label="Robot"><svg><use href="#icon-robot"/></svg><small>ROBOT 3</small></button>
+  <button class="build" id="transfer-button" aria-label="Transfer"><svg><use href="#icon-transfer"/></svg><small>TRANSFER</small></button>
 </div>
 <button id="absorb-button" class="touch-button touch-only">ABSORB<small>hold</small></button>
 
@@ -69,14 +98,14 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/landscape.js?v=5"></script>
-<script src="js/rules.js?v=5"></script>
-<script src="js/shapes.js?v=5"></script>
-<script src="js/geometry.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
-<script src="js/models.js?v=5"></script>
-<script src="js/sound.js?v=5"></script>
-<script src="js/touch.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/landscape.js?v=6"></script>
+<script src="js/rules.js?v=6"></script>
+<script src="js/shapes.js?v=6"></script>
+<script src="js/geometry.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
+<script src="js/models.js?v=6"></script>
+<script src="js/sound.js?v=6"></script>
+<script src="js/touch.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

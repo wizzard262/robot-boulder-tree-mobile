@@ -9,6 +9,7 @@
 - After every prompt about the game, add a short summary of it to [PROMPTS.md](PROMPTS.md) (spelling fixed), with any assumptions made
 - Phone check: `node tools/phone-shot.js <number>` (visible browser pretending to be a phone held sideways, 844x390 with touch; sends real touch events: drag, hold ABSORB, MAKE menu, level picker, pause, held upright, and a computer without touch; prints OK/WRONG lines; `--close` to shut it and exit with an error if anything is wrong)
 - After each change, save numbered screenshots in `screenshots/` with `node tools/shot.js <number>` (visible browser; borrows Playwright from `..\harrier-carrier-playwright-tests`; plays a few moves, prints page errors; the window stays open, add `--close` to shut it)
+- The moving-into-a-robot sound (`sounds/beam.wav`, v6) is a sparkling sci-fi shimmer made by `python tools/make-beam.py` (numpy); the other sounds are still the Roblox game's
 - The harriercarrier.com home page pictures (one half each for the Roblox and browser games, shown side by side with a comic zigzag between them): `node tools/make-banner.js` saves them in `screenshots/banner/` (1272x900 PNG); the website keeps webp copies (1272 and 764 wide) in `assets/robot_boulder_tree_*_half*.webp`
 - The version (`Version.NUMBER` in `js/rules.js`, shown bottom right, and `?v=` on every script link in `index.html`) goes up by 1 with each change that goes live. Browser v1 = Roblox v3 (separate numbering)
 
@@ -56,9 +57,9 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 
 - One finger dragged across the landscape turns the view (the landscape moves with the finger); the reticle stays in the middle
 - v4: a dragging finger held in the outer **15%** of the screen keeps turning, as if still dragging (faster nearer the edge). A side only counts once the finger has been clear of its band in that drag, so a finger put down near an edge and dragged away doesn't turn the wrong way
-- v4: **LOOK** pad, bottom left: hold and push; it works like a joystick (push right = turn right, push up = look up), faster the further it's pushed. v5: 60% as fast (54° a second at the rim)
-- Hold **ABSORB** (round, bottom right) to absorb the square under the reticle; drag with another finger while holding to sweep
-- v4: **TREE (1), ROCK (2), ROBOT (3), TRANSFER** along the bottom, next to ABSORB, act straight away on the square under the reticle (MAKE and its menu are gone on phones). Each is greyed out when it can't be used there (or can't be afforded); a tap on a grey one says why
+- v4: **LOOK** pad, bottom left (v6: its middle a quarter of the way in from the left): hold and push; it works like a joystick (push right = turn right, push up = look up), faster the further it's pushed. v5: 60% as fast (54° a second at the rim)
+- Hold **ABSORB** (round, bottom right; v6: its middle a quarter of the way in from the right) to absorb the square under the reticle; drag with another finger while holding to sweep
+- v4: **TREE (1), ROCK (2), ROBOT (3), TRANSFER** along the bottom (v6: in the middle, between LOOK and ABSORB, each a small picture in the game's colours with its name and cost under it; the pictures are SVG symbols at the top of `index.html`), act straight away on the square under the reticle (MAKE and its menu are gone on phones). Each is greyed out when it can't be used there (or can't be afforded); a tap on a grey one says why
 - v4: **TRANSFER** works pointing at the robot, the ground of its square or the rocks under it (`game.choicesOn`); the computer's right-click menu now offers Move into robot the same way
 - v4: **Pause is top right**, on phones and computers; the pause cover has **Change level** (the Levels button is gone). Picking a level carries on playing
 - v5: **Zoom** (replaces v4's magnifier, which didn't work well): a phone's view is **45°** tall (a computer's 70°), so far-off squares are bigger; **two fingers pinch** to zoom in up to 4× more and back out ("ZOOM ×n" under Pause while zoomed). A finger left from a pinch doesn't turn; edge turning and LOOK slow down while zoomed

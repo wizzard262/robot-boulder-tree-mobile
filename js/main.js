@@ -8,9 +8,10 @@
 //   P or the Pause button pauses; hiding the tab pauses too, and coming back carries on.
 //   Pause (top right), then Change level: pick any level up to the highest reached (kept in the browser between visits).
 // On a phone (a touch screen): drag the landscape to look round (held near a screen edge it keeps turning),
-//   or hold the LOOK pad bottom left and push it; the reticle stays in the middle.
-//   Hold ABSORB to absorb the square under it (drag with another finger to sweep). TREE, ROCK, ROBOT and
-//   TRANSFER along the bottom act on the square under the reticle, greyed out when they can't.
+//   or hold the LOOK pad (a quarter of the way in from the left) and push it; the reticle stays in the middle.
+//   Hold ABSORB (a quarter of the way in from the right) to absorb the square under it (drag with another finger
+//   to sweep). TREE, ROCK, ROBOT and TRANSFER, pictures in the middle of the bottom, act on the square under the
+//   reticle, greyed out when they can't.
 //   The phone's view is narrower than a computer's (far-off squares are bigger); two fingers pinch to zoom in further.
 (function () {
   "use strict";

@@ -42,3 +42,10 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: the move (LOOK) button is too sensitive; make it 60% as sensitive
 - Built (v5): the phone's view is 45° tall instead of 70°; two fingers pinch to zoom in up to 4× more and back out, "ZOOM ×n" under Pause; LOOK turns at 54° a second at the rim (was 90°)
 - Assumptions: the computer keeps its 70° view; turning by the edges and LOOK slows down while zoomed in; a finger left on the screen after a pinch doesn't turn the view until it's lifted
+
+## 7. Buttons moved in, pictures on the build buttons, a new beaming sound (2026-12-13)
+
+- Steve: on the phone, move LOOK and ABSORB in to about 25% from the left and right; the other buttons in the middle, with icons that match the game for the rock (boulder), tree and robot
+- Steve: make the teleport noise more like a Star Trek transporter
+- Built (v6): LOOK's middle sits 25% across and ABSORB's 75% across; TREE, ROCK, ROBOT and TRANSFER sit in the middle between them as square picture buttons (a tree, a grey boulder, a robot with its red eye, an arrow into a robot), with the name and cost small underneath; the help line on bigger touch screens moved above the buttons. The beam sound is remade by `tools/make-beam.py`: high chiming tones that sparkle on and off over a soft hiss, swelling up, holding and fading, rising a little in pitch (2.2 s)
+- Assumptions: TRANSFER joins the middle row with its own picture (Steve named three buttons); the words stay small under the pictures so the tutorial's "tap ROBOT" still matches; the sound is our own, in the style of a sci-fi transporter, not a copy of the TV one

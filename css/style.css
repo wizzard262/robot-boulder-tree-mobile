@@ -13,6 +13,9 @@ html, body {
 #view { position: fixed; inset: 0; cursor: none; }
 body.pointer #view { cursor: default; }
 
+/* The hidden sheet of button pictures */
+svg.icons { display: none; }
+
 /* Text with a dark outline, so it reads over any background */
 #energy, #message, #watched, #banner, #help, #version, #pause-cover {
   position: fixed;
@@ -141,29 +144,31 @@ body.touch button.touch-only { display: flex; }
   box-shadow: 0 4px 12px rgba(0,0,0,0.4);
 }
 .touch-button small { font-size: 11px; font-weight: 700; opacity: 0.8; }
-#absorb-button { right: 18px; background: rgba(200,60,50,0.75); }
+/* ABSORB sits a quarter of the way in from the right (its middle at 75% across) */
+#absorb-button { right: calc(25% - 46px); background: rgba(200,60,50,0.75); }
 #absorb-button.held { background: rgba(255,110,90,0.95); transform: scale(0.94); }
 
-/* The build buttons in a row along the bottom, ending beside ABSORB; greyed out when they can't be used on the square under the cross */
-#build-bar { position: fixed; right: 124px; bottom: 14px; gap: 8px; z-index: 12; }
+/* The build buttons in a row in the middle of the bottom, between LOOK and ABSORB, each a picture of what it makes; greyed out when they can't be used on the square under the cross */
+#build-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; gap: 6px; z-index: 12; }
 body.touch #build-bar { display: flex; }
-#build-bar .build { width: 82px; height: 58px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.85); background: rgba(60,60,110,0.8); color: #fff; font: 800 14px "Segoe UI", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
-#build-bar .build small { font-size: 11px; font-weight: 700; opacity: 0.8; }
-#build-bar #transfer-button { width: 96px; background: rgba(40,110,80,0.85); }
+#build-bar .build { width: 58px; height: 58px; padding: 0; border-radius: 12px; border: 2px solid rgba(255,255,255,0.85); background: rgba(60,60,110,0.8); color: #fff; font: 800 14px "Segoe UI", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+#build-bar .build svg { width: 34px; height: 34px; pointer-events: none; }
+#build-bar .build small { font-size: 9px; font-weight: 800; opacity: 0.9; white-space: nowrap; pointer-events: none; }
+#build-bar #transfer-button { width: 66px; background: rgba(40,110,80,0.85); }
 #build-bar .build.off { opacity: 0.4; }
 #build-bar .build:active:not(.off) { transform: scale(0.94); }
 
-/* The LOOK pad, bottom left: a ring with a knob that follows the thumb */
-#look-pad { position: fixed; left: 18px; bottom: 18px; width: 104px; height: 104px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.7); background: rgba(20,20,40,0.35); z-index: 12; touch-action: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+/* The LOOK pad, a quarter of the way in from the left (its middle at 25% across): a ring with a knob that follows the thumb */
+#look-pad { position: fixed; left: calc(25% - 52px); bottom: 18px; width: 104px; height: 104px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.7); background: rgba(20,20,40,0.35); z-index: 12; touch-action: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 #look-pad .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255,255,255,0.75); box-shadow: 0 2px 6px rgba(0,0,0,0.5); pointer-events: none; }
 #look-pad small { position: absolute; left: 0; right: 0; top: -18px; text-align: center; color: #fff; font: 800 11px "Segoe UI", Arial, sans-serif; text-shadow: 0 0 3px #000; pointer-events: none; }
 #look-pad.held { background: rgba(60,60,110,0.55); }
 
-/* Bigger corner buttons and menu buttons for fingers; the help line sits between the corner and thumb buttons */
+/* Bigger corner buttons and menu buttons for fingers; the help line sits above the thumb buttons */
 body.touch button.corner { height: 40px; font-size: 15px; }
 body.touch .box button { height: 42px; font-size: 17px; }
 body.touch #menu { width: 200px; }
-body.touch #help { left: 140px; right: 520px; font-size: 12px; }
+body.touch #help { left: 12px; right: 12px; bottom: 140px; font-size: 12px; }
 
 /* Phones held upright are asked to turn sideways */
 #turn { display: none; position: fixed; inset: 0; z-index: 50; background: #141428; color: #e2d65c; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font: 800 22px "Segoe UI", Arial, sans-serif; padding: 20px; }

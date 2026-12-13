@@ -39,6 +39,17 @@ const PHONE = { width: 844, height: 390 };
   await shot("level-1");
   report(await page.evaluate(() => Play.touchMode()), "phone controls are on");
   report(await page.isVisible("#absorb-button") && await page.isVisible("#transfer-button") && await page.isVisible("#look-pad"), "ABSORB, TREE/ROCK/ROBOT/TRANSFER and LOOK show");
+  // LOOK a quarter of the way in from the left, ABSORB a quarter in from the right, the build buttons in the middle between them
+  const middleOf = box => box.x + box.width / 2;
+  const lookBox = await page.locator("#look-pad").boundingBox();
+  const absorbBox = await page.locator("#absorb-button").boundingBox();
+  const barBox = await page.locator("#build-bar").boundingBox();
+  report(Math.abs(middleOf(lookBox) - PHONE.width * 0.25) < 3, "LOOK's middle is 25% across: " + Math.round(middleOf(lookBox)));
+  report(Math.abs(middleOf(absorbBox) - PHONE.width * 0.75) < 3, "ABSORB's middle is 75% across: " + Math.round(middleOf(absorbBox)));
+  report(Math.abs(middleOf(barBox) - PHONE.width / 2) < 3, "the build buttons are in the middle: " + Math.round(middleOf(barBox)));
+  report(barBox.x > lookBox.x + lookBox.width && barBox.x + barBox.width < absorbBox.x, "the build buttons sit between LOOK and ABSORB without touching");
+  const pictures = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#build-bar .build svg use"), use => use.getAttribute("href")).join(" "));
+  report(pictures === "#icon-tree #icon-rock #icon-robot #icon-transfer", "each build button shows its picture: " + pictures);
   const pauseBox = await page.locator("#pause-button").boundingBox();
   report(pauseBox && pauseBox.x > PHONE.width - 150 && pauseBox.y < 60, "Pause is top right");
   const tutorialStep = async () => (await page.textContent("#tutorial .count")) + " | " + (await page.textContent("#tutorial .step"));
