@@ -31,7 +31,7 @@
   Geometry.LENS_TIP = 3.35;
 
   // How tall each kind of thing is (the watchers' boxes are this tall)
-  Geometry.HEIGHTS = { tree: 8.4, rock: 4, robot: 4.9, guardian: 5.4, sentry: 5.4 };
+  Geometry.HEIGHTS = { tree: 8.4, rock: 4, robot: 4.9, guardian: 5.4, guard: 5.4 };
 
   // The round shapes that stand in for each kind of thing in the player's sight lines (studs from its foot).
   // They sit just inside the drawn shapes (a six-sided tier's inner radius), so whatever you can see on screen
@@ -54,7 +54,7 @@
       { type: "frustum", r0: 1.2, r1: 1.2, y0: 3.6, y1: 5.0 },
     ],
   };
-  Geometry.OUTLINES.sentry = Geometry.OUTLINES.guardian;
+  Geometry.OUTLINES.guard = Geometry.OUTLINES.guardian;
 
   // ---------------------------------------------------------------------------
   // Small vector helpers

@@ -117,8 +117,8 @@ test("every level starts with the player in a robot with 10 energy, away from th
     check(near(p.eye.y, p.body.foot.y + Geometry.EYE_HEIGHT), "eyes in the head");
     const top = game.topOn(game.target.x, game.target.z);
     check(top && top.kind === "guardian", "level " + n + " Guardian");
-    check(game.watchers.length === 1 + game.watchers.filter(w => w.thing.kind === "sentry").length, "watchers");
-    check(game.watchers.filter(w => w.thing.kind === "sentry").length === Levels.get(n).sentries, "level " + n + " sentries");
+    check(game.watchers.length === 1 + game.watchers.filter(w => w.thing.kind === "guard").length, "watchers");
+    check(game.watchers.filter(w => w.thing.kind === "guard").length === Levels.get(n).guards, "level " + n + " guards");
   }
 });
 

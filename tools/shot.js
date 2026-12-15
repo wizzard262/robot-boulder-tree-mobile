@@ -115,13 +115,13 @@ const { chromium } = require(path.join(__dirname, "..", "..", "harrier-carrier-p
   await shot("paused");
   await page.keyboard.press("p");
 
-  // Level 7 (three sentries) from the level picker's game call, looking at the nearest sentry
+  // Level 7 (three guards) from the level picker's game call, looking at the nearest guard
   await page.evaluate(() => {
     const g = Play.game;
     g.best = 8;
     g.pickLevel(7);
-    const sentry = g.watchers[1].thing;
-    Play.lookAt({ x: sentry.foot.x, y: sentry.foot.y + 3, z: sentry.foot.z });
+    const guard = g.watchers[1].thing;
+    Play.lookAt({ x: guard.foot.x, y: guard.foot.y + 3, z: guard.foot.z });
   });
   await page.waitForTimeout(3000);
   await shot("level-7");

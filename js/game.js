@@ -5,7 +5,7 @@
 //   one point every 0.7 seconds, top down:
 //   robot -> rock -> tree -> gone. Make a tree, rock or robot (1, 2, 3 energy) on a flat square or a rock.
 //   Move into a robot you can see. Beam into a robot on the top square (once the Guardian is absorbed) to win.
-//   The Guardian (and from level 3 the lesser sentries) look out in a 90-degree cone, drain what they see
+//   The Guardian (and from level 3 the lesser guards) look out in a 90-degree cone, drain what they see
 //   (rocks and robots down to one tree, the player 1 energy every 2 seconds) and turn every 30 seconds.
 //   They needn't see the ground: any part of a rock or robot will do. They take only what they can see of a stack.
 // The screen listens with game.on(fn) and gets events: { type, ... } (see emit calls below).
@@ -826,19 +826,19 @@
     // The screen clears away the last level and draws this landscape
     this.emit("levelStart", { number: number });
 
-    // The sentries' squares: high, spread out, away from the Guardian
+    // The guards' squares: high, spread out, away from the Guardian
     const candidates = Landscape.flatTiles(cornerHeights, size, top.x, top.z);
-    const sentrySquares = Levels.sentrySquares(candidates, size, top.x, top.z, level.sentries);
+    const guardSquares = Levels.guardSquares(candidates, size, top.x, top.z, level.guards);
 
     // Trees on a share of the other flat squares, the same way every time for this level
     const freeTiles = candidates.filter(function (tile) {
-      return !sentrySquares.some(function (square) { return square.x === tile.x && square.z === tile.z; });
+      return !guardSquares.some(function (square) { return square.x === tile.x && square.z === tile.z; });
     });
     const startingScenery = Scenery.place(freeTiles, { tree: level.trees }, Landscape.makeRandom(level.seed + 1));
 
-    // The Guardian on the top square; the sentries on their hilltops
+    // The Guardian on the top square; the guards on their hilltops
     startingScenery.push({ kind: "guardian", x: top.x, z: top.z });
-    for (const square of sentrySquares) startingScenery.push({ kind: "sentry", x: square.x, z: square.z });
+    for (const square of guardSquares) startingScenery.push({ kind: "guard", x: square.x, z: square.z });
     for (const thing of startingScenery) this.addThing(thing.kind, thing.x, thing.z);
 
     // The player's robot on their start square, looking at the middle
@@ -850,7 +850,7 @@
 
     // The watchers, the Guardian first: each turns his own way; their first turns are spread over the level's turn time;
     // they all start facing away from the player
-    const watcherThings = [this.topOn(top.x, top.z)].concat(sentrySquares.map(function (square) {
+    const watcherThings = [this.topOn(top.x, top.z)].concat(guardSquares.map(function (square) {
       return this.topOn(square.x, square.z);
     }, this));
     watcherThings.forEach(function (thing, index) {

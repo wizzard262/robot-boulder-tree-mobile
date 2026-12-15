@@ -23,8 +23,8 @@
   const CAMERA_TRIM = [0xa5a5af, 0x82828c];
   const CAMERA_DARK = 0x16161a;
   const LENS_GLASS = 0x78c8ff;
-  const SENTRY_CAMERA_BODY = [0x782c24, 0x5c201a];
-  const SENTRY_LENS_GLASS = 0xff9628;
+  const GUARD_CAMERA_BODY = [0x782c24, 0x5c201a];
+  const GUARD_LENS_GLASS = 0xff9628;
   const REC_LIGHT = 0xff2828;
   const RING_RED = 0xe62828;
   const RING_WHITE = 0xf5f5f5;
@@ -275,7 +275,7 @@
     },
 
     guardian: function (parts) { buildWatcher(parts, CAMERA_BODY, LENS_GLASS); },
-    sentry: function (parts) { buildWatcher(parts, SENTRY_CAMERA_BODY, SENTRY_LENS_GLASS); },
+    guard: function (parts) { buildWatcher(parts, GUARD_CAMERA_BODY, GUARD_LENS_GLASS); },
   };
 
   // A watcher: a robot's legs and body with an old shoulder video camera for a head; the long lens points

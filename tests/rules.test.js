@@ -10,9 +10,9 @@ test("the version shows as v and its number", function () {
 });
 
 // ---- Energy
-test("things are worth tree 1, rock 2, robot 3, sentry 4, Guardian 5", function () {
+test("things are worth tree 1, rock 2, robot 3, guard 4, Guardian 5", function () {
   check(Energy.valueOf("tree") === 1 && Energy.valueOf("rock") === 2 && Energy.valueOf("robot") === 3);
-  check(Energy.valueOf("sentry") === 4 && Energy.valueOf("guardian") === 5);
+  check(Energy.valueOf("guard") === 4 && Energy.valueOf("guardian") === 5);
 });
 test("an unknown kind is an error", function () {
   let threw = false;
@@ -29,7 +29,7 @@ test("making costs what the thing is worth, and needs enough energy", function (
 });
 test("players can make trees, rocks and robots but never a watcher", function () {
   check(Energy.canMake("tree") && Energy.canMake("rock") && Energy.canMake("robot"));
-  check(!Energy.canMake("guardian") && !Energy.canMake("sentry"));
+  check(!Energy.canMake("guardian") && !Energy.canMake("guard"));
 });
 test("each drained point adds one energy; absorbing a whole thing adds its worth", function () {
   check(Energy.afterDrainingOnePoint(4) === 5);
@@ -113,7 +113,7 @@ test("draining the player takes one point; the last absorbs them", function () {
 });
 test("trees, rocks and robots block the watchers; watchers don't", function () {
   check(Guardian.blocksSight("tree") && Guardian.blocksSight("rock") && Guardian.blocksSight("robot"));
-  check(!Guardian.blocksSight("guardian") && !Guardian.blocksSight("sentry"));
+  check(!Guardian.blocksSight("guardian") && !Guardian.blocksSight("guard"));
 });
 test("a watcher wants a stack while there's more than one tree left from the lowest thing he sees", function () {
   check(Guardian.wantsStack(["robot"], 0) && Guardian.wantsStack(["rock"], 0), "a rock or robot");
@@ -132,7 +132,7 @@ test("pickOne picks from the list, and nothing from an empty one", function () {
   check(Guardian.pickOne([], Math.random) === null);
 });
 test("the watcher named is the Guardian if he's one of them", function () {
-  check(Guardian.watcherName(["sentry", "guardian"]) === "THE GUARDIAN" && Guardian.watcherName(["sentry"]) === "A SENTRY");
+  check(Guardian.watcherName(["guard", "guardian"]) === "THE GUARDIAN" && Guardian.watcherName(["guard"]) === "A GUARD");
 });
 
 // ---- Levels
@@ -140,26 +140,26 @@ test("25 levels, numbered in order", function () {
   check(Levels.COUNT === 25, String(Levels.COUNT));
   Levels.LIST.forEach((level, i) => check(level.number === i + 1, "level " + i));
 });
-test("only level 1 is the tutorial, and it is the gentlest: lowest hills, most trees, no sentries", function () {
+test("only level 1 is the tutorial, and it is the gentlest: lowest hills, most trees, no guards", function () {
   check(Levels.get(1).tutorial === true && Levels.LIST.filter(l => l.tutorial).length === 1);
   const first = Levels.get(1);
   check(Levels.LIST.every(l => l === first || (l.maxHeight > first.maxHeight && l.trees < first.trees)), "gentlest");
-  check(first.sentries === 0);
+  check(first.guards === 0);
 });
-test("from level 2 on, each level is as hard or harder: as high, as few trees, as many sentries, turning as often", function () {
+test("from level 2 on, each level is as hard or harder: as high, as few trees, as many guards, turning as often", function () {
   for (let n = 3; n <= Levels.COUNT; n++) {
     const before = Levels.get(n - 1);
     const now = Levels.get(n);
     check(now.maxHeight >= before.maxHeight, "height at " + n);
     check(now.trees <= before.trees, "trees at " + n);
-    check(now.sentries >= before.sentries, "sentries at " + n);
-    check(now.sentries > before.sentries || now.turnSeconds <= before.turnSeconds, "turn time at " + n);
+    check(now.guards >= before.guards, "guards at " + n);
+    check(now.guards > before.guards || now.turnSeconds <= before.turnSeconds, "turn time at " + n);
   }
 });
 test("the last level is much harder than level 2", function () {
   const easy = Levels.get(2);
   const hard = Levels.get(Levels.COUNT);
-  check(hard.maxHeight > easy.maxHeight && hard.trees < easy.trees && hard.sentries >= 5 && hard.turnSeconds < easy.turnSeconds);
+  check(hard.maxHeight > easy.maxHeight && hard.trees < easy.trees && hard.guards >= 5 && hard.turnSeconds < easy.turnSeconds);
 });
 test("every level has a different seed", function () {
   const seeds = new Set(Levels.LIST.map(l => l.seed));
@@ -168,11 +168,11 @@ test("every level has a different seed", function () {
 test("the next level follows on, and there is none after the last", function () {
   check(Levels.nextAfter(1) === 2 && Levels.nextAfter(24) === 25 && Levels.nextAfter(25) === null);
 });
-test("the level titles name the tutorial and the sentries", function () {
+test("the level titles name the tutorial and the guards", function () {
   check(Levels.title(1) === "LEVEL 1 OF 25: TUTORIAL", Levels.title(1));
   check(Levels.title(2) === "LEVEL 2 OF 25", Levels.title(2));
-  check(Levels.title(5) === "LEVEL 5 OF 25: 1 SENTRY", Levels.title(5));
-  check(Levels.title(25) === "LEVEL 25 OF 25: 6 SENTRIES", Levels.title(25));
+  check(Levels.title(5) === "LEVEL 5 OF 25: 1 GUARD", Levels.title(5));
+  check(Levels.title(25) === "LEVEL 25 OF 25: 6 GUARDS", Levels.title(25));
 });
 
 // ---- Tutorial
@@ -210,12 +210,12 @@ test("the tutorial tells the player to hide behind trees", function () {
   const step = Tutorial.STEPS.find(s => s.done === "madeTree");
   check(step && step.mouse.includes("screen") && step.touch.includes("screen") && step.touch.includes("TREE"));
 });
-test("sentries take the highest squares that are spread out", function () {
+test("guards take the highest squares that are spread out", function () {
   const tiles = [
     { x: 10, z: 10, height: 9 }, { x: 12, z: 12, height: 8 }, { x: 20, z: 10, height: 7 },
     { x: 22, z: 12, height: 7 }, { x: 10, z: 20, height: 6 }, { x: 1, z: 25, height: 9 },
   ];
-  const picked = Levels.sentrySquares(tiles, 32, 10, 10, 3);
+  const picked = Levels.guardSquares(tiles, 32, 10, 10, 3);
   check(picked.length === 2 && picked[0].x === 20 && picked[1].z === 20, JSON.stringify(picked));
 });
 

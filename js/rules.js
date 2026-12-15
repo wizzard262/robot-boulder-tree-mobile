@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 7,
+    NUMBER: 8,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -21,8 +21,8 @@
   // Energy the player starts each level with
   Energy.START = 10;
 
-  // What each kind of thing is worth (the Guardian on the top square 5, a lesser sentry 4)
-  Energy.VALUES = { tree: 1, rock: 2, robot: 3, sentry: 4, guardian: 5 };
+  // What each kind of thing is worth (the Guardian on the top square 5, a lesser guard 4)
+  Energy.VALUES = { tree: 1, rock: 2, robot: 3, guard: 4, guardian: 5 };
 
   // The kinds the player can make, in menu order (never a watcher)
   Energy.MAKEABLE = ["tree", "rock", "robot"];
@@ -164,7 +164,7 @@
   };
 
   // ---------------------------------------------------------------------------
-  // Guardian: the rules for the watchers (the Guardian on the top square, and the lesser sentries)
+  // Guardian: the rules for the watchers (the Guardian on the top square, and the lesser guards)
   // ---------------------------------------------------------------------------
   const Guardian = {};
 
@@ -184,13 +184,13 @@
 
   // True if a kind of thing is a watcher
   Guardian.isWatcher = function (kind) {
-    return kind === "guardian" || kind === "sentry";
+    return kind === "guardian" || kind === "guard";
   };
 
-  // Who the player is told is watching: the Guardian if he's one of them, otherwise a sentry
+  // Who the player is told is watching: the Guardian if he's one of them, otherwise a guard
   Guardian.watcherName = function (kinds) {
     if (kinds.indexOf("guardian") !== -1) return "THE GUARDIAN";
-    return "A SENTRY";
+    return "A GUARD";
   };
 
   // Which way he looks for a facing, as x and z. Facing 0 looks along -Z, the way every model faces.
@@ -293,42 +293,42 @@
 
   // The levels, easiest first. Level 1 is the tutorial: low hills, lots of trees, and the Guardian asleep
   // (he never turns or drains), with steps shown on the screen. After it, each level is as high or higher,
-  // has as few or fewer trees, as many or more sentries, and watchers that turn as often or more often.
+  // has as few or fewer trees, as many or more guards, and watchers that turn as often or more often.
   // maxHeight: the tallest hill; trees: the share of flat squares with a tree; turnSeconds: how long each
   // watcher faces one way before turning. Levels 2, 3, 5, 6, 8, 9 and 11 use the Roblox game's seeds; the
   // other seeds were picked so the climb from the start square to the top grows from about 12 to 25 steps.
   Levels.LIST = [
-    { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, sentries: 0, turnSeconds: 30, tutorial: true },
-    { number: 2, seed: 2026, maxHeight: 20, trees: 0.30, sentries: 0, turnSeconds: 30 },
-    { number: 3, seed: 1066, maxHeight: 21, trees: 0.27, sentries: 0, turnSeconds: 30 },
-    { number: 4, seed: 1589, maxHeight: 21, trees: 0.26, sentries: 0, turnSeconds: 28 },
-    { number: 5, seed: 1815, maxHeight: 22, trees: 0.25, sentries: 1, turnSeconds: 30 },
-    { number: 6, seed: 1969, maxHeight: 23, trees: 0.23, sentries: 1, turnSeconds: 28 },
-    { number: 7, seed: 1667, maxHeight: 23, trees: 0.22, sentries: 1, turnSeconds: 26 },
-    { number: 8, seed: 2112, maxHeight: 24, trees: 0.21, sentries: 2, turnSeconds: 28 },
-    { number: 9, seed: 8086, maxHeight: 25, trees: 0.19, sentries: 2, turnSeconds: 26 },
-    { number: 10, seed: 1779, maxHeight: 25, trees: 0.19, sentries: 2, turnSeconds: 25 },
-    { number: 11, seed: 6502, maxHeight: 26, trees: 0.17, sentries: 3, turnSeconds: 26 },
-    { number: 12, seed: 1984, maxHeight: 27, trees: 0.15, sentries: 3, turnSeconds: 25 },
-    { number: 13, seed: 1805, maxHeight: 27, trees: 0.15, sentries: 3, turnSeconds: 24 },
-    { number: 14, seed: 1851, maxHeight: 28, trees: 0.15, sentries: 3, turnSeconds: 23 },
-    { number: 15, seed: 1915, maxHeight: 28, trees: 0.14, sentries: 4, turnSeconds: 24 },
-    { number: 16, seed: 1948, maxHeight: 29, trees: 0.14, sentries: 4, turnSeconds: 23 },
-    { number: 17, seed: 1961, maxHeight: 29, trees: 0.13, sentries: 4, turnSeconds: 22 },
-    { number: 18, seed: 1980, maxHeight: 30, trees: 0.13, sentries: 4, turnSeconds: 21 },
-    { number: 19, seed: 1989, maxHeight: 30, trees: 0.12, sentries: 5, turnSeconds: 22 },
-    { number: 20, seed: 2002, maxHeight: 30, trees: 0.12, sentries: 5, turnSeconds: 21 },
-    { number: 21, seed: 2015, maxHeight: 31, trees: 0.11, sentries: 5, turnSeconds: 20 },
-    { number: 22, seed: 3001, maxHeight: 31, trees: 0.11, sentries: 5, turnSeconds: 19 },
-    { number: 23, seed: 4006, maxHeight: 32, trees: 0.10, sentries: 6, turnSeconds: 19 },
-    { number: 24, seed: 7779, maxHeight: 32, trees: 0.10, sentries: 6, turnSeconds: 18 },
-    { number: 25, seed: 9999, maxHeight: 32, trees: 0.08, sentries: 6, turnSeconds: 16 },
+    { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, guards: 0, turnSeconds: 30, tutorial: true },
+    { number: 2, seed: 2026, maxHeight: 20, trees: 0.30, guards: 0, turnSeconds: 30 },
+    { number: 3, seed: 1066, maxHeight: 21, trees: 0.27, guards: 0, turnSeconds: 30 },
+    { number: 4, seed: 1589, maxHeight: 21, trees: 0.26, guards: 0, turnSeconds: 28 },
+    { number: 5, seed: 1815, maxHeight: 22, trees: 0.25, guards: 1, turnSeconds: 30 },
+    { number: 6, seed: 1969, maxHeight: 23, trees: 0.23, guards: 1, turnSeconds: 28 },
+    { number: 7, seed: 1667, maxHeight: 23, trees: 0.22, guards: 1, turnSeconds: 26 },
+    { number: 8, seed: 2112, maxHeight: 24, trees: 0.21, guards: 2, turnSeconds: 28 },
+    { number: 9, seed: 8086, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 26 },
+    { number: 10, seed: 1779, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 25 },
+    { number: 11, seed: 6502, maxHeight: 26, trees: 0.17, guards: 3, turnSeconds: 26 },
+    { number: 12, seed: 1984, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 25 },
+    { number: 13, seed: 1805, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 24 },
+    { number: 14, seed: 1851, maxHeight: 28, trees: 0.15, guards: 3, turnSeconds: 23 },
+    { number: 15, seed: 1915, maxHeight: 28, trees: 0.14, guards: 4, turnSeconds: 24 },
+    { number: 16, seed: 1948, maxHeight: 29, trees: 0.14, guards: 4, turnSeconds: 23 },
+    { number: 17, seed: 1961, maxHeight: 29, trees: 0.13, guards: 4, turnSeconds: 22 },
+    { number: 18, seed: 1980, maxHeight: 30, trees: 0.13, guards: 4, turnSeconds: 21 },
+    { number: 19, seed: 1989, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 22 },
+    { number: 20, seed: 2002, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 21 },
+    { number: 21, seed: 2015, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 20 },
+    { number: 22, seed: 3001, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 19 },
+    { number: 23, seed: 4006, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 19 },
+    { number: 24, seed: 7779, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 18 },
+    { number: 25, seed: 9999, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16 },
   ];
   Levels.COUNT = Levels.LIST.length;
 
-  // A sentry stands at least this many squares from the Guardian and every other sentry, and this far from the edge
-  Levels.SENTRY_APART = 6;
-  Levels.SENTRY_EDGE_MARGIN = 2;
+  // A guard stands at least this many squares from the Guardian and every other guard, and this far from the edge
+  Levels.GUARD_APART = 6;
+  Levels.GUARD_EDGE_MARGIN = 2;
 
   // The level with this number; an unknown number is a bug
   Levels.get = function (number) {
@@ -348,8 +348,8 @@
     return Math.max(Math.abs(ax - bx), Math.abs(az - bz));
   }
 
-  // Picks the sentries' squares: the highest flat squares, spread out, away from the Guardian and the edge
-  Levels.sentrySquares = function (flatTiles, tileCount, targetX, targetZ, count) {
+  // Picks the guards' squares: the highest flat squares, spread out, away from the Guardian and the edge
+  Levels.guardSquares = function (flatTiles, tileCount, targetX, targetZ, count) {
     // Highest first; as high as each other, nearest the corner first
     const order = flatTiles.slice().sort(function (a, b) {
       if (a.height !== b.height) return b.height - a.height;
@@ -362,23 +362,23 @@
     for (const tile of order) {
       if (picked.length >= count) break;
       const isTarget = tile.x === targetX && tile.z === targetZ;
-      const nearEdge = Scenery.isNearEdge(tile, tileCount, Levels.SENTRY_EDGE_MARGIN);
-      const farFromGuardian = squaresApart(tile.x, tile.z, targetX, targetZ) >= Levels.SENTRY_APART;
+      const nearEdge = Scenery.isNearEdge(tile, tileCount, Levels.GUARD_EDGE_MARGIN);
+      const farFromGuardian = squaresApart(tile.x, tile.z, targetX, targetZ) >= Levels.GUARD_APART;
       const farFromOthers = picked.every(function (other) {
-        return squaresApart(tile.x, tile.z, other.x, other.z) >= Levels.SENTRY_APART;
+        return squaresApart(tile.x, tile.z, other.x, other.z) >= Levels.GUARD_APART;
       });
       if (!isTarget && !nearEdge && farFromGuardian && farFromOthers) picked.push(tile);
     }
     return picked;
   };
 
-  // The words shown when a level starts, e.g. "LEVEL 5 OF 25: 1 SENTRY", or "LEVEL 1 OF 25: TUTORIAL"
+  // The words shown when a level starts, e.g. "LEVEL 5 OF 25: 1 GUARD", or "LEVEL 1 OF 25: TUTORIAL"
   Levels.title = function (number) {
     const level = Levels.get(number);
     const words = "LEVEL " + number + " OF " + Levels.COUNT;
     if (level.tutorial) return words + ": TUTORIAL";
-    if (level.sentries === 1) return words + ": 1 SENTRY";
-    if (level.sentries > 1) return words + ": " + level.sentries + " SENTRIES";
+    if (level.guards === 1) return words + ": 1 GUARD";
+    if (level.guards > 1) return words + ": " + level.guards + " GUARDS";
     return words;
   };
 
@@ -411,8 +411,8 @@
     },
     {
       done: "madeTree",
-      mouse: "Watchers can't see through trees. Right click a flat square between you and the Guardian and pick Tree (costs 1). Use one or more as a screen to hide behind when he or a Sentry looks your way",
-      touch: "Watchers can't see through trees. Put the cross on a flat square between you and the Guardian and tap TREE (costs 1). Use one or more as a screen to hide behind when he or a Sentry looks your way",
+      mouse: "Watchers can't see through trees. Right click a flat square between you and the Guardian and pick Tree (costs 1). Use one or more as a screen to hide behind when he or a Guard looks your way",
+      touch: "Watchers can't see through trees. Put the cross on a flat square between you and the Guardian and tap TREE (costs 1). Use one or more as a screen to hide behind when he or a Guard looks your way",
     },
     {
       done: "absorbedGuardian",

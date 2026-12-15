@@ -16,7 +16,7 @@
 ## Tests
 
 - `node tests/rules.test.js` (energy, stacking, watchers' rules, the 25 levels getting harder, the tutorial's steps, pause clock, saved progress, shapes)
-- `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its sentries)
+- `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its guards)
 - `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the phone's view and pinch zoom)
 - `node tests/aim.test.js` (a moved aim or a still one)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
@@ -64,8 +64,8 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 
 ## 25 levels and the tutorial (v3)
 
-- Level 1 is the **tutorial**: low hills (14), lots of trees, no sentries, and the Guardian **asleep** (he never looks, turns or drains). A box top left shows seven steps (look around, absorb a tree, make a robot, move into it, make a tree to hide behind (v7), absorb the Guardian, finish), in mouse or touch words; each is ticked off when first done, in any order (`Rules.Tutorial`). Winning finishes it whatever was skipped. Finishing it shows "well done" with a warning that from now on the Guardian turns; it stays up for 12 seconds on level 2
-- Levels 2 to 25 get harder step by step: hills 20 → 32, trees 30% → 8%, sentries 0 → 6, and each watcher's turn time 30 → 16 seconds (`turnSeconds`, new). Levels 2, 3, 5, 6, 8, 9 and 11 are the old eight's seeds; the others were picked so the climb from the start to the top grows from about 12 to 25 steps
+- Level 1 is the **tutorial**: low hills (14), lots of trees, no guards, and the Guardian **asleep** (he never looks, turns or drains). A box top left shows seven steps (look around, absorb a tree, make a robot, move into it, make a tree to hide behind (v7), absorb the Guardian, finish), in mouse or touch words; each is ticked off when first done, in any order (`Rules.Tutorial`). Winning finishes it whatever was skipped. Finishing it shows "well done" with a warning that from now on the Guardian turns; it stays up for 12 seconds on level 2
+- Levels 2 to 25 get harder step by step: hills 20 → 32, trees 30% → 8%, guards 0 → 6, and each watcher's turn time 30 → 16 seconds (`turnSeconds`, new). Levels 2, 3, 5, 6, 8, 9 and 11 are the old eight's seeds; the others were picked so the climb from the start to the top grows from about 12 to 25 steps
 - Saved progress uses its own key, as both versions share the github.io address
 
 ## Phone controls (v2, changed in v4)

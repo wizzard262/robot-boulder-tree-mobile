@@ -63,3 +63,9 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: the tutorial must tell the player to build a screen of one or more trees to hide behind
 - Built (v7): all of the above, with a seventh tutorial step (ticked by making any tree)
 - Assumptions: "robots it can see" includes the player's own robot; a seen robot on an unseen rock ends as a tree on that rock ("down to one tree"); the buzz climbs an octave and a half; the sun sits low so it's in view, on the side the light comes from; the fireworks are quieter so the tune stands out
+
+## 9. Sentries are now called Guards (2026-12-15)
+
+- Steve: rename sentry to guard everywhere in the code and the game
+- Built (v8): every word on screen, in the code, tests and notes (the older entries above keep the old word). The Guardian keeps his name
+- Assumptions: only the phone and computer versions; the Roblox game still says sentry
