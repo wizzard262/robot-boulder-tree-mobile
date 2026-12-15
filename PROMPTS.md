@@ -49,3 +49,17 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: make the teleport noise more like a Star Trek transporter
 - Built (v6): LOOK's middle sits 25% across and ABSORB's 75% across; TREE, ROCK, ROBOT and TRANSFER sit in the middle between them as square picture buttons (a tree, a grey boulder, a robot with its red eye, an arrow into a robot), with the name and cost small underneath; the help line on bigger touch screens moved above the buttons. The beam sound is remade by `tools/make-beam.py`: high chiming tones that sparkle on and off over a soft hiss, swelling up, holding and fading, rising a little in pitch (2.2 s)
 - Assumptions: TRANSFER joins the middle row with its own picture (Steve named three buttons); the words stay small under the pictures so the tutorial's "tap ROBOT" still matches; the sound is our own, in the style of a sci-fi transporter, not a copy of the TV one
+
+## 8. Point at things, sharper-eyed watchers, energy as trees, the sun, a winning tune (2026-12-15)
+
+- Steve: a trumpet fanfare at the end of a level. After hearing five fanfares he picked a short one, then wanted something that fits the game's sounds better; from retro power-ups he picked "Dash"
+- Steve: absorb by putting the cursor on a thing, not only on the ground, as long as we can see the ground
+- Steve: the Guardian needn't see the ground to absorb rocks or robots he can see. He takes everything he sees down to one tree, spreading the energy randomly over empty squares; a robot on a rock he can't see goes, the rock stays
+- Steve: show energy as rows of small trees instead of a number (50 or more must fit)
+- Steve: as the Guardian or a Sentry drains our last 10 energy, the sound must get higher, for urgency
+- Steve: with the cursor on a robot on a high pile of boulders, we must be able to teleport in
+- Steve: the same sun in the sky as in Swooping Simulator
+- Steve: remove the left thumb controller and move the right one halfway out. The build buttons were first widened to fill the gap, then he asked for them all to fit in the right half, so a finger can drag the left half
+- Steve: the tutorial must tell the player to build a screen of one or more trees to hide behind
+- Built (v7): all of the above, with a seventh tutorial step (ticked by making any tree)
+- Assumptions: "robots it can see" includes the player's own robot; a seen robot on an unseen rock ends as a tree on that rock ("down to one tree"); the buzz climbs an octave and a half; the sun sits low so it's in view, on the side the light comes from; the fireworks are quieter so the tune stands out

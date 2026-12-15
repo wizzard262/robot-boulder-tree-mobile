@@ -1,11 +1,13 @@
 // Game: everything that happens in a level, with no drawing. Ported from the Roblox game's server scripts
 // (BuildLandscape, EnergyActions, GuardianWatch, PauseGame, SaveProgress), for one player in the browser.
 //   The player is a robot standing still, looking out from its eyes.
-//   Hold on a square's ground to absorb what stands on it, one point every 0.7 seconds, top down:
+//   Hold on a thing, or on its square's ground, to absorb what stands there (some of that ground must be in sight),
+//   one point every 0.7 seconds, top down:
 //   robot -> rock -> tree -> gone. Make a tree, rock or robot (1, 2, 3 energy) on a flat square or a rock.
 //   Move into a robot you can see. Beam into a robot on the top square (once the Guardian is absorbed) to win.
 //   The Guardian (and from level 3 the lesser sentries) look out in a 90-degree cone, drain what they see
-//   (rocks and robots down to trees, the player 1 energy every 2 seconds) and turn every 30 seconds.
+//   (rocks and robots down to one tree, the player 1 energy every 2 seconds) and turn every 30 seconds.
+//   They needn't see the ground: any part of a rock or robot will do. They take only what they can see of a stack.
 // The screen listens with game.on(fn) and gets events: { type, ... } (see emit calls below).
 // Time only moves when update(seconds) is called; the game clock stops while paused.
 (function (root) {
@@ -23,6 +25,14 @@
 
   // How far above a surface we aim, so the sight line just clears it
   const AIM_ABOVE_SURFACE = 0.3;
+
+  // Where on a square to look for a bit of ground the player can see: these far (in studs) from its middle,
+  // each way; and how far under the surface to aim, so the line has to come down through that very ground
+  const GROUND_SPOTS = [-3.8, -2.6, -1.3, 0, 1.3, 2.6, 3.8];
+  const AIM_UNDER_GROUND = 0.001;
+
+  // Where across a robot to look for a part the player can see: its middle, and just inside each side (in studs)
+  const ROBOT_SIDES = [{ x: 0, z: 0 }, { x: 0.5, z: 0 }, { x: -0.5, z: 0 }, { x: 0, z: 0.5 }, { x: 0, z: -0.5 }];
 
   // How far (in studs) a clicked point may be off a square's top and still count as on it
   const POINT_SLACK = 0.5;
@@ -206,25 +216,57 @@
   }
   Game.lensTip = lensTip;
 
-  // The middle of a thing, to aim sight lines at
-  function middleOf(thing) {
-    return vec(thing.foot.x, thing.foot.y + Geometry.HEIGHTS[thing.kind] / 2, thing.foot.z);
-  }
-
   // ---------------------------------------------------------------------------
   // Sight
   // ---------------------------------------------------------------------------
 
-  // True if the player's eyes have a clear line to a point (options: allowedTile, allowedThing)
-  Game.prototype.playerCanSee = function (point, options) {
+  // What may be in the way of the player's sight on each square, as a function (x, z): everything but their own body
+  Game.prototype.thingsInPlayersWay = function () {
     const body = this.player.body;
     const self = this;
-    function thingsOn(x, z) {
+    return function (x, z) {
       const stack = self.stacks[keyOf(x, z)];
       if (!stack || stack.length === 0) return null;
       return body && body.x === x && body.z === z ? stack.filter(function (t) { return t !== body; }) : stack;
+    };
+  };
+
+  // True if the player's eyes have a clear line to a point (options: allowedTile, allowedThing)
+  Game.prototype.playerCanSee = function (point, options) {
+    return Geometry.canSee(this.terrain, this.thingsInPlayersWay(), this.player.eye, point, options);
+  };
+
+  // True if the player can see any part of a robot: from its feet to the top of its head, on either side of its middle
+  Game.prototype.playerSeesRobot = function (robot) {
+    const height = Geometry.HEIGHTS.robot;
+    for (const up of [height - AIM_ABOVE_SURFACE, height * 0.75, height / 2, height / 4, AIM_ABOVE_SURFACE]) {
+      for (const aside of ROBOT_SIDES) {
+        const spot = vec(robot.foot.x + aside.x, robot.foot.y + up, robot.foot.z + aside.z);
+        if (this.playerCanSee(spot, { allowedThing: robot })) return true;
+      }
     }
-    return Geometry.canSee(this.terrain, thingsOn, this.player.eye, point, options);
+    return false;
+  };
+
+  // True if the player can see any bit of a flat square's ground, past whatever stands on it or in front.
+  // Stricter than playerCanSee: the first thing the line meets must be that ground itself, not a hillside near it.
+  Game.prototype.playerSeesGroundOf = function (x, z) {
+    const ground = this.squareGround(x, z);
+    const eye = this.player.eye;
+
+    // A slope has no ground to stand on; from level with it or below, flat ground can't be seen at all
+    if (ground === null || eye.y <= ground.y) return false;
+
+    // Try spots spread over the square until one is in sight
+    const thingsOn = this.thingsInPlayersWay();
+    for (const offsetX of GROUND_SPOTS) {
+      for (const offsetZ of GROUND_SPOTS) {
+        const spot = vec(ground.x + offsetX, ground.y - AIM_UNDER_GROUND, ground.z + offsetZ);
+        const hit = Geometry.firstHit(this.terrain, eye, spot, thingsOn, false);
+        if (hit !== null && !hit.thing && hit.tileX === x && hit.tileZ === z) return true;
+      }
+    }
+    return false;
   };
 
   // True if a robot's eyes on this tile could see a point, with nothing ignored (used to pick the start square)
@@ -264,13 +306,24 @@
     return seen;
   };
 
-  // True if a watcher can see the thing on top of a square: he sees its ground, or (up on rocks) the spot it stands on
-  Game.prototype.watcherSeesTop = function (watcher, from, top, seenGround) {
-    if (this.watcherSeesGround(watcher, from, top.x, top.z, seenGround)) return true;
-    const ground = this.squareGround(top.x, top.z);
-    if (ground === null || !Guardian.isUpOnRocks(top.foot.y, ground.y)) return false;
-    const standingSpot = vec(ground.x, top.foot.y + AIM_ABOVE_SURFACE, ground.z);
-    return this.watcherSeesPoint(watcher, from, standingSpot, keyOf(top.x, top.z));
+  // True if a watcher can see a thing itself: its foot, its middle or its head. He needn't see the ground under it.
+  Game.prototype.watcherSeesThing = function (watcher, from, thing) {
+    const height = Geometry.HEIGHTS[thing.kind];
+    const key = keyOf(thing.x, thing.z);
+    for (const up of [AIM_ABOVE_SURFACE, height / 2, height - AIM_ABOVE_SURFACE]) {
+      const spot = vec(thing.foot.x, thing.foot.y + up, thing.foot.z);
+      if (this.watcherSeesPoint(watcher, from, spot, key)) return true;
+    }
+    return false;
+  };
+
+  // The place in a square's stack (0 = the bottom) of the lowest thing a watcher can see, or null if he sees none.
+  // Everything from there up is his to drain; what's below it is out of his sight and safe.
+  Game.prototype.lowestSeenIn = function (watcher, from, stack) {
+    for (let place = 0; place < stack.length; place++) {
+      if (this.watcherSeesThing(watcher, from, stack[place])) return place;
+    }
+    return null;
   };
 
   // ---------------------------------------------------------------------------
@@ -397,24 +450,36 @@
     return Math.abs(point.x - top.x) <= reach && Math.abs(point.z - top.z) <= reach && Math.abs(point.y - top.y) <= POINT_SLACK;
   };
 
-  // Starts absorbing the stack on a square. target = { tileX, tileZ } (the ground was clicked) or { thing };
-  // point = exactly where the click landed. Only the ground counts, not the things on it.
-  Game.prototype.absorb = function (target, point) {
-    const refused = this.refusal();
-    if (refused) return refused;
-
-    // Pointing at a tree, rock or robot doesn't count: point at the ground under it
-    if (target.thing) return no("Point at the ground under it");
-
+  // Why the player can't absorb by pointing at a square's ground at this point, or null if they can
+  Game.prototype.refusalForGround = function (x, z, point) {
     // It must be a flat square, and the clicked point really on it
-    const x = target.tileX;
-    const z = target.tileZ;
     if (!x || !z || this.standingPoint(x, z) === null) return no("Point at a flat square");
     if (!point || !this.isOnTileTop(point, x, z)) return no("Point at a flat square");
 
     // The player must be able to see that spot
-    if (!this.playerCanSee(vec(point.x, point.y + AIM_ABOVE_SURFACE, point.z), { allowedTile: { x: x, z: z } })) {
-      return no("You can't see that square");
+    const spot = vec(point.x, point.y + AIM_ABOVE_SURFACE, point.z);
+    if (!this.playerCanSee(spot, { allowedTile: { x: x, z: z } })) return no("You can't see that square");
+    return null;
+  };
+
+  // Starts absorbing the stack on a square. target = { tileX, tileZ } (the ground was pointed at) or { thing }
+  // (something standing there was); point = exactly where on the ground (not needed for a thing).
+  // Pointing at a thing works as long as the player can see some of the ground of its square.
+  Game.prototype.absorb = function (target, point) {
+    const refused = this.refusal();
+    if (refused) return refused;
+
+    // The square: the one pointed at, or the one the thing stands on
+    const thing = target.thing || null;
+    const x = thing ? thing.x : target.tileX;
+    const z = thing ? thing.z : target.tileZ;
+
+    // Its ground must be in sight
+    if (thing) {
+      if (!this.playerSeesGroundOf(x, z)) return no("You can't see the ground it stands on");
+    } else {
+      const refusedGround = this.refusalForGround(x, z, point);
+      if (refusedGround) return refusedGround;
     }
 
     // There must be something on it, and not the player
@@ -455,19 +520,21 @@
     this.setEnergy(Energy.afterMaking(this.player.energy, kind));
     const made = this.addThing(kind, x, z);
     if (kind === "robot") faceToward(made, this.player.eye);
+    this.emit("made", { thing: made });
     this.emit("sound", { name: "blow" });
     return YES;
   };
 
-  // Moves the player into a robot they can see
-  Game.prototype.transfer = function (robot) {
+  // Moves the player into a robot they can see. pointedAt = true when the reticle is on the robot itself: then it's
+  // in sight for certain, however high its pile of rocks; otherwise some part of it must be in sight.
+  Game.prototype.transfer = function (robot, pointedAt) {
     const refused = this.refusal();
     if (refused) return refused;
 
     // It must be a free robot the player can see
     if (!robot || robot.absorbed || robot.kind !== "robot") return no("You can only move into a robot");
     if (robot.owned) return no("You're already in that robot");
-    if (!this.playerCanSee(middleOf(robot), { allowedThing: robot })) return no("You can't see it from here");
+    if (!pointedAt && !this.playerSeesRobot(robot)) return no("You can't see it from here");
 
     // Move in, looking back at the body left behind
     const oldBody = this.player.body;
@@ -485,10 +552,11 @@
   // Winning and losing
   // ---------------------------------------------------------------------------
 
-  // The player reached the target: fireworks, then the next level (or the end of the game after the last)
+  // The player reached the target: fireworks and a quick power-up tune, then the next level (or the end of the game after the last)
   Game.prototype.win = function () {
     this.emit("win", { at: this.target.top, middle: this.middle, radius: this.horizonRadius });
     this.emit("sound", { name: "fireworks" });
+    this.emit("sound", { name: "win" });
     const nextLevel = Levels.nextAfter(this.number);
     if (nextLevel === null) {
       this.emit("finished", {});
@@ -585,15 +653,22 @@
     const seenGround = {};
     const seen = { things: [], player: false };
 
-    // For each square with something on it (not a watcher), keep the ones he can see
+    // For each square with something on it (not a watcher, or just a tree, which nobody drains)
     for (const key in this.stacks) {
       const stack = this.stacks[key];
       if (stack.length === 0) continue;
       const top = stack[stack.length - 1];
-      if (Guardian.isWatcher(top.kind) || !this.watcherSeesTop(watcher, from, top, seenGround)) continue;
+      const justATree = stack.length === 1 && top.kind === "tree";
+      if (Guardian.isWatcher(top.kind) || justATree) continue;
+
+      // How far down the stack he can see; nothing of it in sight: leave it
+      const lowestSeen = this.lowestSeenIn(watcher, from, stack);
+      if (lowestSeen === null) continue;
+
+      // The player on top is seen; anything else is drained down to one tree, as far down as he sees
       if (top.owned) {
         if (!this.player.dead) seen.player = true;
-      } else if (Guardian.wantsToDrain(Energy.valueOf(top.kind))) {
+      } else if (Guardian.wantsStack(this.kindsOn(top.x, top.z), lowestSeen)) {
         const distance = Geometry.length(Geometry.sub(top.foot, from));
         seen.things.push({ x: top.x, z: top.z, thing: top, distance: distance });
       }

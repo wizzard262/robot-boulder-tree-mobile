@@ -14,6 +14,12 @@ const PHONE = { width: 844, height: 390 };
   const closeAtEnd = process.argv.includes("--close");
   const browser = await chromium.launch({ headless: false, slowMo: 40, args: ["--autoplay-policy=no-user-gesture-required"] });
   const phone = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  // Ignore the computer's real mouse passing over this window: the game would take it as "not a phone" and hide the buttons
+  await phone.addInitScript(() => {
+    window.addEventListener("pointermove", event => { if (event.pointerType === "mouse") event.stopImmediatePropagation(); }, true);
+    window.addEventListener("mousemove", event => event.stopImmediatePropagation(), true);
+  });
   const page = await phone.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -27,6 +33,20 @@ const PHONE = { width: 844, height: 390 };
   const cdp = await phone.newCDPSession(page);
   const finger = (type, points) => cdp.send("Input.dispatchTouchEvent", { type: type, touchPoints: points });
 
+  // Turns the view until the cross is on a square's ground (not on the thing standing there)
+  const aimAtGroundOf = async square => page.evaluate(spot => {
+    const ground = Play.game.squareGround(spot.x, spot.z);
+    const offsets = [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]];
+    for (const [ox, oz] of offsets) {
+      Play.lookAt({ x: ground.x + ox, y: ground.y, z: ground.z + oz });
+      const look = Play.looking();
+      Play.camera.rotation.set(look.tilt, look.yaw, 0);
+      Play.camera.updateMatrixWorld();
+      const middle = Play.hitAt(window.innerWidth / 2, window.innerHeight / 2);
+      if (middle && !middle.thing && middle.tileX === spot.x && middle.tileZ === spot.z) return;
+    }
+  }, square);
+
   // The start card with the touch words
   await page.goto(file);
   await page.waitForTimeout(2000);
@@ -38,23 +58,42 @@ const PHONE = { width: 844, height: 390 };
   await page.waitForTimeout(1500);
   await shot("level-1");
   report(await page.evaluate(() => Play.touchMode()), "phone controls are on");
-  report(await page.isVisible("#absorb-button") && await page.isVisible("#transfer-button") && await page.isVisible("#look-pad"), "ABSORB, TREE/ROCK/ROBOT/TRANSFER and LOOK show");
-  // LOOK a quarter of the way in from the left, ABSORB a quarter in from the right, the build buttons in the middle between them
+  report(await page.isVisible("#absorb-button") && await page.isVisible("#transfer-button") && await page.locator("#look-pad").count() === 0, "ABSORB and TREE/ROCK/ROBOT/TRANSFER show, and no LOOK pad");
+  // The energy: a row of trees, no number; more than 30 make a second row
+  const energyLook = async () => page.evaluate(() => {
+    const trees = Array.from(document.querySelectorAll("#energy svg"));
+    const rows = new Set(trees.map(tree => tree.offsetTop || Math.round(tree.getBoundingClientRect().top)));
+    return { trees: trees.length, rows: rows.size, words: document.getElementById("energy").textContent.trim() };
+  });
+  await page.waitForTimeout(400);
+  const tenTrees = await energyLook();
+  report(tenTrees.trees === 10 && tenTrees.rows === 1 && tenTrees.words === "", "energy 10 shows as one row of 10 trees, no number: " + JSON.stringify(tenTrees));
+  await page.evaluate(() => Play.game.setEnergy(52));
+  await page.waitForTimeout(500);
+  await shot("energy-rows");
+  const manyTrees = await energyLook();
+  report(manyTrees.trees === 52 && manyTrees.rows === 2, "energy 52 shows as two rows: " + JSON.stringify(manyTrees));
+  const energyBox = await page.locator("#energy").boundingBox();
+  const tutorialBox = await page.locator("#tutorial").boundingBox();
+  report(energyBox.x >= tutorialBox.x + tutorialBox.width, "the trees don't sit on the tutorial box");
+  await page.evaluate(() => Play.game.setEnergy(10));
+
+  // ABSORB halfway from a quarter in to the right edge; the build buttons between the middle and ABSORB, the left half free to drag
   const middleOf = box => box.x + box.width / 2;
-  const lookBox = await page.locator("#look-pad").boundingBox();
   const absorbBox = await page.locator("#absorb-button").boundingBox();
   const barBox = await page.locator("#build-bar").boundingBox();
-  report(Math.abs(middleOf(lookBox) - PHONE.width * 0.25) < 3, "LOOK's middle is 25% across: " + Math.round(middleOf(lookBox)));
-  report(Math.abs(middleOf(absorbBox) - PHONE.width * 0.75) < 3, "ABSORB's middle is 75% across: " + Math.round(middleOf(absorbBox)));
-  report(Math.abs(middleOf(barBox) - PHONE.width / 2) < 3, "the build buttons are in the middle: " + Math.round(middleOf(barBox)));
-  report(barBox.x > lookBox.x + lookBox.width && barBox.x + barBox.width < absorbBox.x, "the build buttons sit between LOOK and ABSORB without touching");
+  report(Math.abs(middleOf(absorbBox) - PHONE.width * 0.875) < 3, "ABSORB's middle is 87.5% across: " + Math.round(middleOf(absorbBox)));
+  const gapToAbsorb = absorbBox.x - (barBox.x + barBox.width);
+  report(barBox.x >= PHONE.width / 2 && gapToAbsorb > 0 && gapToAbsorb < 20, "the build buttons fit in the right half, from " + Math.round(barBox.x) + " to just short of ABSORB");
+  const widths = await page.evaluate(() => Array.from(document.querySelectorAll("#build-bar .build")).map(button => Math.round(button.getBoundingClientRect().width)));
+  report(Math.min(...widths) >= 44, "each is wide enough to tap: " + widths.join(", "));
   const pictures = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#build-bar .build svg use"), use => use.getAttribute("href")).join(" "));
   report(pictures === "#icon-tree #icon-rock #icon-robot #icon-transfer", "each build button shows its picture: " + pictures);
   const pauseBox = await page.locator("#pause-button").boundingBox();
   report(pauseBox && pauseBox.x > PHONE.width - 150 && pauseBox.y < 60, "Pause is top right");
   const tutorialStep = async () => (await page.textContent("#tutorial .count")) + " | " + (await page.textContent("#tutorial .step"));
   const firstStep = await tutorialStep();
-  report(await page.isVisible("#tutorial") && firstStep.includes("STEP 1 OF 6") && firstStep.includes("drag"), "level 1 shows the tutorial's first step in touch words: " + firstStep);
+  report(await page.isVisible("#tutorial") && firstStep.includes("STEP 1 OF 7") && firstStep.includes("drag"), "level 1 shows the tutorial's first step in touch words: " + firstStep);
 
   // One finger dragged right: the view turns left (yaw goes up)
   const before = await page.evaluate(() => Play.looking());
@@ -75,6 +114,20 @@ const PHONE = { width: 844, height: 390 };
   await finger("touchEnd", []);
   report(heldEdge > atEdge + 0.3, "a finger held at the right edge keeps turning: yaw " + atEdge.toFixed(2) + " -> " + heldEdge.toFixed(2));
 
+  // The bottom left, where buttons used to be, drags the view too
+  await finger("touchStart", [{ x: 180, y: 345, id: 1 }]);
+  const cornerBefore = await page.evaluate(() => Play.looking().yaw);
+  for (let step = 1; step <= 8; step++) await finger("touchMove", [{ x: 180 + step * 10, y: 345, id: 1 }]);
+  const cornerAfter = await page.evaluate(() => Play.looking().yaw);
+  await finger("touchEnd", []);
+  report(cornerAfter > cornerBefore + 0.1, "dragging in the bottom left turns the view: yaw " + cornerBefore.toFixed(2) + " -> " + cornerAfter.toFixed(2));
+
+  // The sun in the sky
+  const lookedFrom = await page.evaluate(() => { const was = Play.looking(); Play.look(Math.atan2(0.6, 0.8), 0.2); return was; });
+  await page.waitForTimeout(400);
+  await shot("sun");
+  await page.evaluate(was => Play.look(was.yaw, was.tilt), lookedFrom);
+
   // A finger held still in the middle doesn't turn
   await finger("touchStart", [{ x: 422, y: 195, id: 1 }]);
   const stillBefore = await page.evaluate(() => Play.looking().yaw);
@@ -82,19 +135,6 @@ const PHONE = { width: 844, height: 390 };
   const stillAfter = await page.evaluate(() => Play.looking().yaw);
   await finger("touchEnd", []);
   report(Math.abs(stillAfter - stillBefore) < 0.001, "a finger held still in the middle doesn't turn: yaw " + stillBefore.toFixed(3) + " -> " + stillAfter.toFixed(3));
-
-  // The LOOK pad held and pushed right turns right (yaw goes down)
-  const pad = await page.locator("#look-pad").boundingBox();
-  const padX = pad.x + pad.width / 2;
-  const padY = pad.y + pad.height / 2;
-  await finger("touchStart", [{ x: padX, y: padY, id: 3 }]);
-  await finger("touchMove", [{ x: padX + pad.width / 2, y: padY, id: 3 }]);
-  const padBefore = await page.evaluate(() => Play.looking().yaw);
-  await page.waitForTimeout(800);
-  await shot("look-pad");
-  const padAfter = await page.evaluate(() => Play.looking().yaw);
-  await finger("touchEnd", []);
-  report(padAfter < padBefore - 0.3, "LOOK pushed right turns right: yaw " + padBefore.toFixed(2) + " -> " + padAfter.toFixed(2));
 
   // The phone's narrower view, then two fingers pinched apart zoom in, and together zoom back out
   const normalView = await page.evaluate(() => Play.zoom());
@@ -115,28 +155,25 @@ const PHONE = { width: 844, height: 390 };
   const unpinched = await page.evaluate(() => Play.zoom());
   report(Math.abs(unpinched.zoom - 1) < 0.01 && !(await page.textContent("#zoom-label")), "pinching together zoomed back out: " + unpinched.zoom.toFixed(2) + "x");
   const secondStep = await tutorialStep();
-  report(secondStep.includes("STEP 2 OF 6") && secondStep.includes("ABSORB"), "looking around ticks off step 1: " + secondStep);
+  report(secondStep.includes("STEP 2 OF 7") && secondStep.includes("ABSORB"), "looking around ticks off step 1: " + secondStep);
 
-  // Point the cross in the middle at the ground of a square with a tree on it
+  // Point the cross in the middle at a tree itself, with some of its ground in sight
   const pointed = await page.evaluate(size => {
     const g = Play.game;
     const trees = g.allThings().filter(t => t.kind === "tree" && g.topOn(t.x, t.z) === t);
-    const offsets = [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]];
     for (const tree of trees) {
-      const ground = g.squareGround(tree.x, tree.z);
-      for (const [ox, oz] of offsets) {
-        // Turn so that spot is under the cross, then check the cross really is on that square's ground
-        Play.lookAt({ x: ground.x + ox, y: ground.y, z: ground.z + oz });
-        const look = Play.looking();
-        Play.camera.rotation.set(look.tilt, look.yaw, 0);
-        Play.camera.updateMatrixWorld();
-        const middle = Play.hitAt(size.width / 2, size.height / 2);
-        if (middle && !middle.thing && middle.tileX === tree.x && middle.tileZ === tree.z) return { x: tree.x, z: tree.z };
-      }
+      // Turn so the tree is under the cross, then check the cross really is on it
+      if (!g.playerSeesGroundOf(tree.x, tree.z)) continue;
+      Play.lookAt({ x: tree.foot.x, y: tree.foot.y + 3, z: tree.foot.z });
+      const look = Play.looking();
+      Play.camera.rotation.set(look.tilt, look.yaw, 0);
+      Play.camera.updateMatrixWorld();
+      const middle = Play.hitAt(size.width / 2, size.height / 2);
+      if (middle && middle.thing === tree) return { x: tree.x, z: tree.z };
     }
     return null;
   }, PHONE);
-  report(!!pointed, "found a tree's ground to point at: " + JSON.stringify(pointed));
+  report(!!pointed, "found a tree to point at: " + JSON.stringify(pointed));
   await page.waitForTimeout(400);
   await shot("pointing");
 
@@ -147,18 +184,19 @@ const PHONE = { width: 844, height: 390 };
     await finger("touchStart", [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 2 }]);
     await page.waitForTimeout(400);
     await shot("absorbing");
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(2400);
     await finger("touchEnd", []);
     const energyAfter = await page.evaluate(() => Play.game.player.energy);
     const said = await page.textContent("#message");
-    report(energyAfter === energyBefore + 1, "holding ABSORB took the tree: energy " + energyBefore + " -> " + energyAfter + (said ? " (said: " + said + ")" : ""));
+    report(energyAfter === energyBefore + 1, "holding ABSORB on the tree took it, and nothing behind it: energy " + energyBefore + " -> " + energyAfter + (said ? " (said: " + said + ")" : ""));
     report(!(await page.getAttribute("#absorb-button", "class")).includes("held"), "letting go of ABSORB lets the button go");
     const thirdStep = await tutorialStep();
-    report(thirdStep.includes("STEP 3 OF 6") && thirdStep.includes("ROBOT"), "absorbing a tree ticks off step 2: " + thirdStep);
+    report(thirdStep.includes("STEP 3 OF 7") && thirdStep.includes("ROBOT"), "absorbing a tree ticks off step 2: " + thirdStep);
   }
 
   // The cross on the now bare square: ROBOT is greyed out (energy 1), TREE isn't; tap TREE
   if (pointed) {
+    await aimAtGroundOf(pointed);
     await page.waitForTimeout(300);
     const treeOff = await page.getAttribute('#build-bar [data-kind="tree"]', "class");
     const robotOff = await page.getAttribute('#build-bar [data-kind="robot"]', "class");
@@ -169,7 +207,7 @@ const PHONE = { width: 844, height: 390 };
     const top = await page.evaluate(spot => { const t = Play.game.topOn(spot.x, spot.z); return t ? t.kind : null; }, pointed);
     report(top === "tree", "TREE made a tree there: " + top);
     await shot("made-tree");
-    report((await tutorialStep()).includes("STEP 3 OF 6"), "making a tree is not making a robot: still step 3");
+    report((await tutorialStep()).includes("STEP 3 OF 7"), "making a tree is not making a robot: still step 3");
 
     // With too little energy ROBOT greys out
     await page.evaluate(() => { Play.game.player.energy = 2; });
@@ -183,17 +221,8 @@ const PHONE = { width: 844, height: 390 };
       g.drainTop(spot.x, spot.z);
       g.player.energy = 10;
       g.make("robot", { tileX: spot.x, tileZ: spot.z });
-      const ground = g.squareGround(spot.x, spot.z);
-      const offsets = [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]];
-      for (const [ox, oz] of offsets) {
-        Play.lookAt({ x: ground.x + ox, y: ground.y, z: ground.z + oz });
-        const look = Play.looking();
-        Play.camera.rotation.set(look.tilt, look.yaw, 0);
-        Play.camera.updateMatrixWorld();
-        const middle = Play.hitAt(window.innerWidth / 2, window.innerHeight / 2);
-        if (middle && !middle.thing && middle.tileX === spot.x) return;
-      }
     }, pointed);
+    await aimAtGroundOf(pointed);
     await page.waitForTimeout(400);
     const transferReady = !(await page.getAttribute("#transfer-button", "class")).includes("off");
     report(transferReady, "with the cross on a robot's square, TRANSFER is ready");
@@ -203,6 +232,34 @@ const PHONE = { width: 844, height: 390 };
     report(inIt, "TRANSFER moved into the robot on that square");
     await shot("transferred");
   }
+
+  // A robot on a pile of five rocks, right beside the player: the cross on the robot, then TRANSFER
+  const pile = await page.evaluate(size => {
+    const g = Play.game;
+    const foot = g.player.body.foot;
+    const far = t => { const top = g.squareGround(t.x, t.z); return Math.hypot(top.x - foot.x, top.z - foot.z); };
+    const free = g.flatTiles.filter(t => !g.isTakenOrTarget(t.x, t.z)).sort((a, b) => far(a) - far(b));
+    for (const tile of free) {
+      for (let i = 0; i < 5; i++) g.addThing("rock", tile.x, tile.z);
+      const robot = g.addThing("robot", tile.x, tile.z);
+      for (const up of [4.5, 4, 3, 2]) {
+        Play.lookAt({ x: robot.foot.x, y: robot.foot.y + up, z: robot.foot.z });
+        const look = Play.looking();
+        Play.camera.rotation.set(look.tilt, look.yaw, 0);
+        Play.camera.updateMatrixWorld();
+        Play.scene.updateMatrixWorld();
+        const middle = Play.hitAt(size.width / 2, size.height / 2);
+        if (middle && middle.thing === robot) return { x: tile.x, z: tile.z, distance: Math.round(far(tile)) };
+      }
+    }
+    return null;
+  }, PHONE);
+  await page.waitForTimeout(400);
+  await shot("robot-on-pile");
+  await page.tap("#transfer-button");
+  await page.waitForTimeout(600);
+  const onPile = await page.evaluate(spot => { const t = spot && Play.game.topOn(spot.x, spot.z); return !!t && t.owned; }, pile);
+  report(onPile, "TRANSFER with the cross on a robot up on five rocks: " + JSON.stringify(pile) + " (last message: " + (await page.textContent("#message")) + ")");
 
   // Finish the tutorial by hand (Guardian absorbed, a robot on his square, moved in): well done, then level 2
   await page.evaluate(() => {

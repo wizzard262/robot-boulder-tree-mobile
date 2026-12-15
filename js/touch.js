@@ -101,42 +101,6 @@
   };
 
   // ---------------------------------------------------------------------------
-  // The LOOK pad, bottom left: hold it and push the finger off its middle to keep turning that way
-  // ---------------------------------------------------------------------------
-
-  // How fast the view turns with the finger pushed to the pad's rim (radians a second; v5: 60% of the
-  // first 90, as it was too quick), and the share of the pad's radius in the middle that does nothing
-  // (so a resting thumb doesn't drift)
-  Touch.STICK_SPEED = 0.6 * 90 * Math.PI / 180;
-  Touch.STICK_DEAD = 0.15;
-
-  // How hard the pad is pushed, from -1 to 1 each way, for a finger (dx, dy) pixels off its middle.
-  // Past the rim counts as the rim; inside the dead middle counts as nothing.
-  Touch.stickPush = function (dx, dy, radius, dead) {
-    // How far off the middle, as a share of the radius, never more than the rim
-    const reach = Math.max(1, radius);
-    const distance = Math.sqrt(dx * dx + dy * dy) / reach;
-    if (distance <= dead) return { x: 0, y: 0 };
-    const strength = Math.min(1, (distance - dead) / (1 - dead));
-
-    // The same direction as the finger, scaled to that strength
-    const length = Math.sqrt(dx * dx + dy * dy);
-    return { x: dx / length * strength, y: dy / length * strength };
-  };
-
-  // The new way of looking after the pad was pushed for some seconds. It works like a joystick:
-  // push right and the view turns right; push up and it looks up.
-  Touch.stickLook = function (look, push, seconds, speed, maxTilt) {
-    // Right: turn right (yaw goes down, like the right arrow key)
-    const yaw = look.yaw - push.x * speed * seconds;
-
-    // Up (the finger above the middle): look up (tilt goes up), kept within the limit
-    const wantedTilt = look.tilt - push.y * speed * seconds;
-    const tilt = Math.max(-maxTilt, Math.min(maxTilt, wantedTilt));
-    return { yaw: yaw, tilt: tilt };
-  };
-
-  // ---------------------------------------------------------------------------
   // Zoom: a phone sees a narrower view than a computer, and two fingers pinch to zoom in further
   // ---------------------------------------------------------------------------
 

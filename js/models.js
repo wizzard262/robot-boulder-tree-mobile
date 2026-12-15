@@ -508,5 +508,60 @@
     }, this);
   };
 
+  // ---------------------------------------------------------------------------
+  // The sun in the sky: the Sun King picture with a soft glow round it
+  // ---------------------------------------------------------------------------
+
+  // Which way the sun is from the player: the side the sunlight comes from, but low enough to be in view
+  const SUN_HEIGHT = 17 * Math.PI / 180;
+  const SUN_WAY = new THREE.Vector3(-0.6 * Math.cos(SUN_HEIGHT), Math.sin(SUN_HEIGHT), -0.8 * Math.cos(SUN_HEIGHT));
+
+  // How far off it's drawn (beyond the whole landscape), how tall its face is there, and how much wider the glow is
+  const SUN_DISTANCE = 900;
+  const SUN_SIZE = 150;
+  const SUN_GLOW = 2;
+
+  // The sun's picture: the glow, then the face in the middle once the browser has read it
+  function sunTexture() {
+    const size = 512;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const pen = canvas.getContext("2d");
+    const texture = new THREE.CanvasTexture(canvas);
+
+    // A soft yellow glow fading out to the picture's edge
+    const glow = pen.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    glow.addColorStop(0, "rgba(255,236,170,0.9)");
+    glow.addColorStop(0.45, "rgba(255,236,170,0.55)");
+    glow.addColorStop(1, "rgba(255,236,170,0)");
+    pen.fillStyle = glow;
+    pen.fillRect(0, 0, size, size);
+
+    // The face over it
+    const face = new Image();
+    face.onload = function () {
+      const height = size / SUN_GLOW;
+      const width = height * SUN_ASPECT;
+      pen.drawImage(face, (size - width) / 2, (size - height) / 2, width, height);
+      texture.needsUpdate = true;
+    };
+    face.src = SUN_PNG;
+    return texture;
+  }
+
+  // Builds the sun: a flat picture that always faces the player, hidden by hills in front of it
+  Models.buildSun = function () {
+    const material = new THREE.SpriteMaterial({ map: sunTexture(), transparent: true, depthWrite: false });
+    const sun = new THREE.Sprite(material);
+    sun.scale.set(SUN_SIZE * SUN_GLOW, SUN_SIZE * SUN_GLOW, 1);
+    return sun;
+  };
+
+  // Keeps the sun the same way off as the player moves, as if it were endlessly far away
+  Models.placeSun = function (sun, eye) {
+    sun.position.set(eye.x, eye.y, eye.z).addScaledVector(SUN_WAY, SUN_DISTANCE);
+  };
+
   root.Models = Models;
 })(this);

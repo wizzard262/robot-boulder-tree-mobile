@@ -2,16 +2,15 @@
 // looking out from its eyes.
 //   Move the mouse: the reticle follows it, and lights up the square or thing under it.
 //   Push the reticle to a screen edge (or use the arrow keys) to turn.
-//   Hold the left button on the ground: absorb what stands on that square, one point every 0.7 seconds,
-//   top down. Letting go stops it. Keep holding and sweep onto another square: that one is absorbed next.
+//   Hold the left button on a thing, or on its square's ground: absorb what stands on that square (some of its
+//   ground must be in sight), one point every 0.7 seconds, top down. Letting go stops it. Keep holding and sweep onto another square: that one is absorbed next.
 //   Right click: a menu. On a square or rock: make a tree, rock or robot. On a robot: move into it.
 //   P or the Pause button pauses; hiding the tab pauses too, and coming back carries on.
 //   Pause (top right), then Change level: pick any level up to the highest reached (kept in the browser between visits).
-// On a phone (a touch screen): drag the landscape to look round (held near a screen edge it keeps turning),
-//   or hold the LOOK pad (a quarter of the way in from the left) and push it; the reticle stays in the middle.
-//   Hold ABSORB (a quarter of the way in from the right) to absorb the square under it (drag with another finger
-//   to sweep). TREE, ROCK, ROBOT and TRANSFER, pictures in the middle of the bottom, act on the square under the
-//   reticle, greyed out when they can't.
+// On a phone (a touch screen): drag the landscape to look round (held near a screen edge it keeps turning);
+//   the reticle stays in the middle. Hold ABSORB (bottom right) to absorb the square or thing under it (drag with
+//   another finger to sweep). TREE, ROCK, ROBOT and TRANSFER, picture buttons between the middle
+//   and ABSORB, act on the square under the reticle, greyed out when they can't.
 //   The phone's view is narrower than a computer's (far-off squares are bigger); two fingers pinch to zoom in further.
 (function () {
   "use strict";
@@ -39,10 +38,10 @@
   const DANGER = "#ff3232";
 
   // The help line along the bottom
-  const HELP_TEXT = "Hold left button on the ground: absorb (keep holding and sweep to the next square) · Right click: make, or move into a robot · Screen edges or arrow keys: turn · P: pause · Stay out of the hatched views";
+  const HELP_TEXT = "Hold left button on a thing or its square: absorb (keep holding and sweep to the next square) · Right click: make, or move into a robot · Screen edges or arrow keys: turn · P: pause · Stay out of the hatched views";
 
   // The help line and the level picker's note on a phone
-  const HELP_TOUCH = "Drag or LOOK: look round · Pinch: zoom · Hold ABSORB: absorb the square under the cross · TREE, ROCK, ROBOT, TRANSFER: on the square under the cross";
+  const HELP_TOUCH = "Drag: look round · Pinch: zoom · Hold ABSORB: absorb what's under the cross · TREE, ROCK, ROBOT, TRANSFER: on the square under the cross";
   const PICKER_NOTE = "Click anywhere else to carry on";
   const PICKER_NOTE_TOUCH = "Tap anywhere else to carry on";
 
@@ -59,7 +58,8 @@
   // ---------------------------------------------------------------------------
 
   const $ = function (id) { return document.getElementById(id); };
-  const energyLabel = $("energy");
+  const energyRow = $("energy");
+  const energyTree = $("energy-tree");
   const messageLabel = $("message");
   const watchedLabel = $("watched");
   const bannerLabel = $("banner");
@@ -70,8 +70,6 @@
   const pauseCover = $("pause-cover");
   const pauseButton = $("pause-button");
   const zoomLabel = $("zoom-label");
-  const lookPad = $("look-pad");
-  const lookKnob = lookPad.querySelector(".knob");
   const transferButton = $("transfer-button");
   const buildButtons = Array.prototype.slice.call(document.querySelectorAll("#build-bar .build[data-kind]"));
   $("version").textContent = Rules.Version.label();
@@ -116,6 +114,10 @@
   squareMark.visible = false;
   scene.add(squareMark);
 
+  // The sun's face in the sky
+  const sunFace = Models.buildSun();
+  scene.add(sunFace);
+
   // The fireworks
   const fireworks = new Models.Fireworks(scene);
 
@@ -153,10 +155,8 @@
   // Phone controls: on for a touch screen, and whenever a finger touches; a real mouse moving turns them off.
   // dragFinger is the finger turning the view: its id and where it was last.
   // dragFinger also has armed: which screen edges it may keep turning from (see Touch.armEdges).
-  // lookFinger is the finger on the LOOK pad: its id, the pad's middle, and how hard it's pushed.
   let touchMode = false;
   let dragFinger = null;
-  let lookFinger = null;
 
   // pinch is two fingers on the view zooming: each finger's id and place, and the gap and zoom when it began.
   // zoom is how far a phone is zoomed in on top of its normal view (1 = not zoomed).
@@ -175,8 +175,10 @@
   let menuOpen = null;
   let menuTarget = null;
 
-  // The square being absorbed while the button is held, whether the button is held, and the last square tried
+  // The square being absorbed while the button is held, where the player was aiming when the reticle was last on it,
+  // whether the button is held, and the last square tried
   let absorbing = null;
+  let absorbingAim = null;
   let sweeping = false;
   let triedSquare = null;
 
@@ -302,9 +304,21 @@
     if (turnedSoFar >= TUTORIAL_LOOK) tickTutorial("looked");
   }
 
-  // Shows the player's current energy
+  // Shows the player's energy as a row of little trees, one for each point (a full row starts another)
   function showEnergy() {
-    energyLabel.textContent = "ENERGY  " + game.player.energy;
+    const energy = game.player.energy;
+
+    // Grow a new tree for each point gained
+    while (energyRow.children.length < energy) energyRow.appendChild(energyTree.content.cloneNode(true));
+
+    // Take the last tree away for each point lost
+    while (energyRow.children.length > energy) energyRow.lastElementChild.remove();
+
+    // The number in words, for screen readers only
+    energyRow.setAttribute("aria-label", "Energy " + energy);
+
+    // A watcher draining the last of it buzzes higher and higher
+    Sound.setBuzzPitch(Rules.Guardian.buzzPitch(energy));
   }
 
   // Shows a short message, which fades after a moment
@@ -535,33 +549,50 @@
     game.stopAbsorb();
   }
 
-  // Starts absorbing the square under the reticle. Only the ground counts, not the things on it.
+  // Where the player is aiming now: which way the view faces and where the reticle is on the screen
+  function aimNow() {
+    return { yaw: yaw, tilt: tilt, x: mouse.x, y: mouse.y };
+  }
+
+  // Every frame while absorbing: stop once the player aims off the square. A thing shrinking or vanishing under a
+  // still reticle doesn't count, so a robot's head turning into a rock doesn't let go (or start on what's behind).
+  function keepAbsorbing(hit) {
+    if (!absorbing) return;
+
+    // Still on the square: remember this aim
+    if (sameSquare(squareOf(hit), absorbing)) {
+      absorbingAim = aimNow();
+      return;
+    }
+
+    // Off it: stop only if the player moved the aim
+    if (Aim.moved(absorbingAim, aimNow(), camera.fov, window.innerHeight)) stopAbsorbing();
+  }
+
+  // Starts absorbing the square under the reticle, pointing at its ground or at something standing on it.
   // quiet = don't show why it didn't work (while sweeping across squares)
   function absorbUnderReticle(quiet) {
     const hit = hitUnderReticle();
     if (!hit) {
-      if (!quiet) showMessage("Point at the ground");
-      return;
-    }
-    if (hit.thing) {
-      if (!quiet) showMessage("Point at the ground under it");
+      if (!quiet) showMessage("Point at the landscape");
       return;
     }
 
     // Remember this square, so a sweep doesn't ask about it again
     triedSquare = squareOf(hit);
-    const result = game.absorb({ tileX: hit.tileX, tileZ: hit.tileZ }, hit.point);
+    const pointedAt = hit.thing ? { thing: hit.thing } : { tileX: hit.tileX, tileZ: hit.tileZ };
+    const result = game.absorb(pointedAt, hit.point);
     if (!result.ok) {
       if (!quiet && result.reason) showMessage(result.reason);
       return;
     }
     absorbing = squareOf(hit);
+    absorbingAim = aimNow();
   }
 
-  // While the button is held: once the reticle is on the ground of a new square, absorb that one too
+  // While the button is held: once the reticle is on a new square (or something on it), absorb that one too
   function sweepOntoNewSquare(hit) {
     if (!sweeping || absorbing || game.player.dead) return;
-    if (!hit || hit.thing) return;
     const square = squareOf(hit);
     if (!square || sameSquare(square, triedSquare)) return;
     absorbUnderReticle(true);
@@ -643,7 +674,8 @@
     // The menu's choices
     const targetOf = { tileX: square.x, tileZ: square.z };
     const robot = choices.robot;
-    if (offerMove) addMenuButton(menuBox, "Move into robot", true, function () { report(game.transfer(robot)); });
+    const onRobot = hit.thing === robot;
+    if (offerMove) addMenuButton(menuBox, "Move into robot", true, function () { report(game.transfer(robot, onRobot)); });
     if (offerMake) {
       for (const makeKind of Rules.Energy.MAKEABLE) {
         const cost = Rules.Energy.valueOf(makeKind);
@@ -677,9 +709,13 @@
 
   // What the buttons would act on now: the square under the reticle and what can be done there
   function buildChoices() {
-    const square = squareOf(hitUnderReticle());
+    const hit = hitUnderReticle();
+    const square = squareOf(hit);
     const choices = square ? game.choicesOn(square.x, square.z) : { robot: null, canMake: false };
-    return { square: square, robot: choices.robot, canMake: choices.canMake };
+
+    // Whether the reticle is on the robot itself, not only on its square
+    const onRobot = choices.robot !== null && hit.thing === choices.robot;
+    return { square: square, robot: choices.robot, onRobot: onRobot, canMake: choices.canMake };
   }
 
   // Greys out each button that can't be used on the square under the reticle (or can't be afforded)
@@ -730,8 +766,8 @@
       return;
     }
 
-    // The game checks the player can see it
-    report(game.transfer(choices.robot));
+    // With the reticle on the robot it's in sight; from its square, the game checks the player can see some of it
+    report(game.transfer(choices.robot, choices.onRobot));
   }
 
   // Opens the level picker in the middle of the screen: a button for each level reached
@@ -770,7 +806,6 @@
     pauseButton.textContent = game.paused ? "Carry on" : "Pause";
     if (game.paused) {
       endHold();
-      letGoOfLookPad(null);
       if (menuOpen === "menu") closeMenu();
     } else {
       pausedByHiding = false;
@@ -796,7 +831,7 @@
     tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, tilt));
   }
 
-  // On a phone: a dragging finger held in an edge band keeps turning, and the LOOK pad turns while pushed
+  // On a phone: a dragging finger held in an edge band keeps turning
   function turnByFingers(seconds) {
     // The dragging finger near an edge it may turn from: carry on the drag that took it there
     if (dragFinger) {
@@ -805,16 +840,9 @@
       yaw = look.yaw;
       tilt = look.tilt;
     }
-
-    // The LOOK pad pushed: turn like a joystick
-    if (lookFinger) {
-      const look = Touch.stickLook({ yaw: yaw, tilt: tilt }, lookFinger.push, seconds, Touch.STICK_SPEED * slowerWhenZoomed(), MAX_TILT);
-      yaw = look.yaw;
-      tilt = look.tilt;
-    }
   }
 
-  // How much slower the edges and the LOOK pad turn while zoomed in, so the view doesn't race past
+  // How much slower the edges turn while zoomed in, so the view doesn't race past
   // (the same share as the zoomed view is of the normal one)
   function slowerWhenZoomed() {
     return camera.fov / Touch.PHONE_FOV;
@@ -854,6 +882,7 @@
     if (game.player && game.player.eye) {
       camera.position.set(game.player.eye.x, game.player.eye.y, game.player.eye.z);
       camera.rotation.set(tilt, yaw, 0);
+      Models.placeSun(sunFace, game.player.eye);
     }
 
     // On a phone the reticle sits in the middle of the screen, and the screen edges don't turn the view
@@ -879,8 +908,8 @@
       const hit = hitUnderReticle();
       showPointedAt(hit);
 
-      // Absorbing stops as soon as the reticle leaves the square; still holding, the next square is absorbed
-      if (absorbing && !sameSquare(squareOf(hit), absorbing)) stopAbsorbing();
+      // Absorbing stops as soon as the player aims off the square; still holding, the next square is absorbed
+      keepAbsorbing(hit);
       sweepOntoNewSquare(hit);
     }
 
@@ -1070,60 +1099,8 @@
     transferTapped();
   });
 
-  // The LOOK pad: where its middle is on the screen, and its radius
-  function lookPadMiddle() {
-    const box = lookPad.getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width / 2 };
-  }
-
-  // Moves the pad's knob under the thumb (kept inside the ring) and works out how hard it's pushed
-  function pushLookPad(clientX, clientY) {
-    // How far the thumb is off the middle
-    const dx = clientX - lookFinger.middle.x;
-    const dy = clientY - lookFinger.middle.y;
-    lookFinger.push = Touch.stickPush(dx, dy, lookFinger.middle.radius, Touch.STICK_DEAD);
-
-    // The knob follows the thumb, no further than the ring
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const limit = lookFinger.middle.radius;
-    const shrink = distance > limit ? limit / distance : 1;
-    lookKnob.style.transform = "translate(" + (dx * shrink) + "px, " + (dy * shrink) + "px)";
-  }
-
-  // The thumb lifted off the pad: stop turning and put the knob back in the middle
-  function letGoOfLookPad(event) {
-    if (!lookFinger || (event && event.pointerId !== lookFinger.id)) return;
-    lookFinger = null;
-    lookPad.classList.remove("held");
-    lookKnob.style.transform = "";
-  }
-
-  // A thumb on the LOOK pad: start turning towards where it pushes
-  lookPad.addEventListener("pointerdown", function (event) {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!started || game.paused || lookFinger !== null) return;
-    if (menuOpen !== null) closeMenu();
-
-    // Keep this thumb's events on the pad even if it slides off
-    if (lookPad.setPointerCapture) lookPad.setPointerCapture(event.pointerId);
-    lookFinger = { id: event.pointerId, middle: lookPadMiddle(), push: { x: 0, y: 0 } };
-    lookPad.classList.add("held");
-    pushLookPad(event.clientX, event.clientY);
-  });
-
-  // The thumb moving on the pad
-  lookPad.addEventListener("pointermove", function (event) {
-    if (!lookFinger || event.pointerId !== lookFinger.id) return;
-    pushLookPad(event.clientX, event.clientY);
-  });
-  lookPad.addEventListener("pointerup", letGoOfLookPad);
-  lookPad.addEventListener("pointercancel", letGoOfLookPad);
-  lookPad.addEventListener("lostpointercapture", letGoOfLookPad);
-
   // No long-press menu on the thumb buttons
   absorbButton.addEventListener("contextmenu", function (event) { event.preventDefault(); });
-  lookPad.addEventListener("contextmenu", function (event) { event.preventDefault(); });
   for (const button of buildButtons.concat([transferButton])) {
     button.addEventListener("contextmenu", function (event) { event.preventDefault(); });
   }

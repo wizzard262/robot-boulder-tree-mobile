@@ -17,16 +17,22 @@ body.pointer #view { cursor: default; }
 svg.icons { display: none; }
 
 /* Text with a dark outline, so it reads over any background */
-#energy, #message, #watched, #banner, #help, #version, #pause-cover {
+#top-words, #banner, #help, #version, #pause-cover {
   position: fixed;
   font-weight: 800;
   text-align: center;
   text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 4px rgba(0,0,0,0.6);
   pointer-events: none;
 }
-#energy { top: 40px; left: 0; right: 0; font-size: 32px; }
-#message { top: 84px; left: 0; right: 0; font-size: 20px; color: #ff6e5a; transition: opacity 0.5s; }
-#watched { top: 112px; left: 0; right: 0; font-size: 26px; color: #ff3232; }
+#top-words { top: 12px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#message { font-size: 20px; color: #ff6e5a; transition: opacity 0.5s; }
+#watched { font-size: 26px; color: #ff3232; }
+
+/* The player's energy: one little tree for each point, 30 to a row, then another row */
+#energy { --tree: 13px; display: flex; flex-wrap: wrap; justify-content: flex-start; box-sizing: content-box; max-width: calc(30 * (var(--tree) + 1px) + 0.5px); padding: 4px 6px; border-radius: 8px; background: rgba(215,232,250,0.75); }
+#energy:empty { visibility: hidden; }
+#energy svg { width: var(--tree); height: calc(var(--tree) * 1.27); margin: 0.5px; animation: grow 0.35s ease-out; }
+@keyframes grow { 0% { transform: scale(0.2); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
 #watched.on { animation: pulse 1s steps(1) infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
 #banner { top: 30%; left: 0; right: 0; font-size: 48px; transition: opacity 1s; }
@@ -127,7 +133,7 @@ body.touch button.touch-only { display: flex; }
 /* The view takes every finger: no browser scrolling or zooming on it */
 #view, .touch-button { touch-action: none; -webkit-tap-highlight-color: transparent; }
 
-/* The two big round thumb buttons, bottom right */
+/* The big round thumb button, bottom right */
 .touch-button {
   position: fixed;
   bottom: 18px;
@@ -144,25 +150,20 @@ body.touch button.touch-only { display: flex; }
   box-shadow: 0 4px 12px rgba(0,0,0,0.4);
 }
 .touch-button small { font-size: 11px; font-weight: 700; opacity: 0.8; }
-/* ABSORB sits a quarter of the way in from the right (its middle at 75% across) */
-#absorb-button { right: calc(25% - 46px); background: rgba(200,60,50,0.75); }
+/* ABSORB sits halfway between a quarter in and the right edge (its middle at 87.5% across) */
+#absorb-button { right: calc(12.5% - 46px); background: rgba(200,60,50,0.75); }
 #absorb-button.held { background: rgba(255,110,90,0.95); transform: scale(0.94); }
 
-/* The build buttons in a row in the middle of the bottom, between LOOK and ABSORB, each a picture of what it makes; greyed out when they can't be used on the square under the cross */
-#build-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; gap: 6px; z-index: 12; }
+/* The build buttons in a row from the middle of the screen up to ABSORB, so the whole left half is free for the finger
+   that drags the view; they share that width, up to 72 pixels each. Each is a picture of what it makes, greyed out when they can't be used on the square under the cross */
+#build-bar { position: fixed; left: 50%; right: calc(12.5% + 58px); justify-content: flex-end; pointer-events: none; bottom: 14px; gap: 6px; z-index: 12; }
 body.touch #build-bar { display: flex; }
-#build-bar .build { width: 58px; height: 58px; padding: 0; border-radius: 12px; border: 2px solid rgba(255,255,255,0.85); background: rgba(60,60,110,0.8); color: #fff; font: 800 14px "Segoe UI", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+#build-bar .build { flex: 1 1 0; min-width: 0; max-width: 72px; pointer-events: auto; height: 58px; padding: 0; border-radius: 12px; border: 2px solid rgba(255,255,255,0.85); background: rgba(60,60,110,0.8); color: #fff; font: 800 14px "Segoe UI", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
 #build-bar .build svg { width: 34px; height: 34px; pointer-events: none; }
 #build-bar .build small { font-size: 9px; font-weight: 800; opacity: 0.9; white-space: nowrap; pointer-events: none; }
-#build-bar #transfer-button { width: 66px; background: rgba(40,110,80,0.85); }
+#build-bar #transfer-button { flex-grow: 1.15; background: rgba(40,110,80,0.85); }
 #build-bar .build.off { opacity: 0.4; }
 #build-bar .build:active:not(.off) { transform: scale(0.94); }
-
-/* The LOOK pad, a quarter of the way in from the left (its middle at 25% across): a ring with a knob that follows the thumb */
-#look-pad { position: fixed; left: calc(25% - 52px); bottom: 18px; width: 104px; height: 104px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.7); background: rgba(20,20,40,0.35); z-index: 12; touch-action: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-#look-pad .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255,255,255,0.75); box-shadow: 0 2px 6px rgba(0,0,0,0.5); pointer-events: none; }
-#look-pad small { position: absolute; left: 0; right: 0; top: -18px; text-align: center; color: #fff; font: 800 11px "Segoe UI", Arial, sans-serif; text-shadow: 0 0 3px #000; pointer-events: none; }
-#look-pad.held { background: rgba(60,60,110,0.55); }
 
 /* Bigger corner buttons and menu buttons for fingers; the help line sits above the thumb buttons */
 body.touch button.corner { height: 40px; font-size: 15px; }
@@ -178,9 +179,12 @@ body.touch #help { left: 12px; right: 12px; bottom: 140px; font-size: 12px; }
 
 /* A phone held sideways (a short screen): everything a bit smaller and higher up, menus scroll */
 @media (max-height: 520px) {
-  #energy { top: 8px; font-size: 24px; }
-  #message { top: 40px; font-size: 16px; }
-  #watched { top: 62px; font-size: 20px; }
+  #top-words { top: 6px; gap: 2px; }
+  #energy { --tree: 9px; padding: 3px 4px; }
+  #message { font-size: 16px; }
+  #watched { font-size: 20px; }
+  /* with the tutorial box up, the energy sits between it and Pause */
+  body:has(#tutorial:not([hidden])) #top-words { left: 270px; right: 104px; }
   #banner { font-size: 34px; }
   #pause-cover .big { font-size: 44px; }
   #pause-cover .hint { top: calc(40% + 56px); font-size: 16px; }

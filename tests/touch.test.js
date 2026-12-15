@@ -77,29 +77,6 @@ test("held at the bottom edge it keeps looking up, and stops at the limit", func
   check(near(look.tilt, MAX_TILT), String(look.tilt));
 });
 
-// The LOOK pad
-test("the LOOK pad does nothing with the thumb resting in its middle", function () {
-  const push = Touch.stickPush(3, -2, 52, Touch.STICK_DEAD);
-  check(push.x === 0 && push.y === 0, JSON.stringify(push));
-});
-test("the LOOK pad pushed to its rim, or past it, pushes fully that way", function () {
-  const rim = Touch.stickPush(52, 0, 52, Touch.STICK_DEAD);
-  const past = Touch.stickPush(0, -200, 52, Touch.STICK_DEAD);
-  check(near(rim.x, 1) && near(rim.y, 0) && near(past.y, -1), JSON.stringify(rim) + " " + JSON.stringify(past));
-});
-test("the LOOK pad pushed right turns right; pushed up looks up", function () {
-  const right = Touch.stickLook({ yaw: 0, tilt: 0 }, { x: 1, y: 0 }, 1, 1, MAX_TILT);
-  const up = Touch.stickLook({ yaw: 0, tilt: 0 }, { x: 0, y: -1 }, 1, 1, MAX_TILT);
-  check(near(right.yaw, -1) && near(up.tilt, 1), JSON.stringify(right) + " " + JSON.stringify(up));
-});
-test("the LOOK pad stops at the tilt limit", function () {
-  const down = Touch.stickLook({ yaw: 0, tilt: 0 }, { x: 0, y: 1 }, 1000, 1, MAX_TILT);
-  check(near(down.tilt, -MAX_TILT), String(down.tilt));
-});
-test("the LOOK pad turns at 60% of its first speed (54 degrees a second at the rim)", function () {
-  check(near(Touch.STICK_SPEED, 54 * Math.PI / 180), String(Touch.STICK_SPEED));
-});
-
 // Zoom: a narrower view on a phone, and pinching
 test("a phone sees a narrower view than a computer", function () {
   check(Touch.PHONE_FOV < Touch.COMPUTER_FOV && Touch.PHONE_FOV === 45, Touch.PHONE_FOV + " " + Touch.COMPUTER_FOV);

@@ -52,6 +52,12 @@ function squareInGuardiansView(game, wanted) {
   return null;
 }
 
+// The same, but with the player out of his view, so he has only that square to drain
+function squareAwayFromPlayer(game) {
+  const w = guardianOf(game);
+  return squareInGuardiansView(game, (tile, from) => !game.watcherSeesThing(w, from, game.player.body));
+}
+
 // Eyes on a flat square, from where a point can't be seen (behind a hill)
 function eyesThatCantSee(game, point) {
   for (const tile of game.flatTiles) {
@@ -173,10 +179,45 @@ test("absorbing a tree takes 0.7 seconds and gives 1 energy; the tree fades", fu
   check(game.events.some(e => e.type === "remove" && e.thing === found.tree && e.fade), "fade");
 });
 
-test("absorbing refuses a thing, a slope, a bare square, and a square out of sight", function () {
+test("pointing at a thing itself absorbs it, as long as some of its ground is in sight", function () {
+  const game = newGame(PLAIN);
+  const tree = game.allThings().find(t => t.kind === "tree" && game.playerSeesGroundOf(t.x, t.z));
+  check(tree, "no tree with its ground in sight from the start");
+  const result = game.absorb({ thing: tree });
+  check(result.ok, result.reason);
+  run(game, 0.8);
+  check(tree.absorbed && game.player.energy === 11, "energy " + game.player.energy);
+});
+
+test("a thing up above eye level can't be absorbed: its ground is out of sight though the thing isn't", function () {
+  const game = newGame(PLAIN);
+  // A tree seen from a little below its own ground, close by
+  const tree = game.allThings().find(t => t.kind === "tree");
+  const ground = groundOf(game, tree.x, tree.z);
+  eyesAt(game, { x: ground.x + 10, y: ground.y - 1, z: ground.z });
+  check(!game.playerSeesGroundOf(tree.x, tree.z), "ground above the eyes");
+  check(game.absorb({ thing: tree }).reason === "You can't see the ground it stands on", "refused");
+  eyesAt(game, { x: ground.x + 10, y: ground.y + 60, z: ground.z });
+  check(game.playerSeesGroundOf(tree.x, tree.z), "seen from above");
+});
+
+test("ground in sight means some spot on it can really be pointed at: checked against the line hitting it", function () {
+  // Behind a hill: the whole square must be hidden, not only its middle
+  const game = newGame(PLAIN);
+  const eye = game.player.eye;
+  let seen = 0;
+  let hidden = 0;
+  for (const tile of game.flatTiles) {
+    const ground = groundOf(game, tile.x, tile.z);
+    if (game.playerSeesGroundOf(tile.x, tile.z)) { seen += 1; check(eye.y > ground.y, "seen from below"); }
+    else hidden += 1;
+  }
+  check(seen > 5 && hidden > 5, seen + " seen, " + hidden + " hidden");
+});
+
+test("absorbing refuses a slope, a bare square, and a square out of sight", function () {
   const game = newGame(PLAIN);
   const tree = game.allThings().find(t => t.kind === "tree");
-  check(game.absorb({ thing: tree }, tree.foot).reason === "Point at the ground under it", "thing");
   let slope = null;
   for (let x = 1; x <= 32 && !slope; x++) for (let z = 1; z <= 32 && !slope; z++) if (!game.shapeOf(x, z).flat) slope = { x, z };
   check(game.absorb({ tileX: slope.x, tileZ: slope.z }, { x: 0, y: 0, z: 0 }).reason === "Point at a flat square", "slope");
@@ -240,6 +281,33 @@ test("making costs energy, stacks only on ground or rock, and needs sight and en
   check(game.make("tree", { tileX: other.x, tileZ: other.z }).reason === "You can't see the top of that square", "sight");
 });
 
+test("a robot high on a pile of rocks, seen from right below: the reticle on it is enough to move in", function () {
+  const game = newGame(PLAIN);
+  const body = game.player.body;
+  // A bare flat square, a tall pile on it, and eyes close in below
+  const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z));
+  for (let i = 0; i < 5; i++) game.addThing("rock", tile.x, tile.z);
+  const robot = game.addThing("robot", tile.x, tile.z);
+  const ground = groundOf(game, tile.x, tile.z);
+  eyesAt(game, { x: ground.x + 3, y: ground.y + 4.3, z: ground.z });
+  const result = game.transfer(robot, true);
+  check(result.ok && game.player.body === robot && !body.owned, result.reason);
+});
+
+test("a robot with only its head in sight can be moved into from its square; one wholly hidden can't", function () {
+  const game = newGame(PLAIN);
+  const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z));
+  const robot = game.addThing("robot", tile.x, tile.z);
+  const real = game.playerCanSee;
+
+  // Only spots in its head are in sight
+  game.playerCanSee = point => point.y > robot.foot.y + 4;
+  check(game.playerSeesRobot(robot), "its head is enough");
+  game.playerCanSee = () => false;
+  check(game.transfer(robot).reason === "You can't see it from here", "hidden");
+  game.playerCanSee = real;
+});
+
 test("moving into a robot: the eyes move into its head, the old body becomes a plain robot facing back", function () {
   const game = newGame(PLAIN);
   const oldBody = game.player.body;
@@ -293,7 +361,7 @@ test("choices on a square: bare flat ground or a rock can be built on; a tree or
 
 test("the Guardian drains a rock he can see down to a tree, and plants a new tree somewhere", function () {
   const game = newGame(PLAIN);
-  const tile = squareInGuardiansView(game);
+  const tile = squareAwayFromPlayer(game);
   check(tile, "no square in his view");
   const trees = game.allThings().filter(t => t.kind === "tree").length;
   game.stackOn(tile.x, tile.z);
@@ -389,6 +457,65 @@ test("absorbing the Guardian takes 5 points; then he stops watching and his hatc
   check(game.surfaces.every(s => !s.seenBy.has(1)), "his hatching should go");
 });
 
+// Puts the Guardian's view of one square's things in the test's hands: he sees only these places in its stack
+function guardianSeesOnly(game, tile, places) {
+  const real = game.watcherSeesThing;
+  game.watcherSeesThing = function (watcher, from, thing) {
+    if (thing.x !== tile.x || thing.z !== tile.z) return real.call(game, watcher, from, thing);
+    return places.includes(game.stackOn(tile.x, tile.z).indexOf(thing));
+  };
+}
+
+test("the Guardian drains a robot on two rocks he can see down to one tree, and spreads the rest as trees", function () {
+  const game = newGame(PLAIN);
+  const tile = squareAwayFromPlayer(game);
+  const everyEnergy = () => game.allThings().reduce((sum, t) => sum + Energy.valueOf(t.kind), 0);
+  for (const kind of ["rock", "rock", "robot"]) game.addThing(kind, tile.x, tile.z);
+  const before = everyEnergy();
+  const trees = game.allThings().filter(t => t.kind === "tree").length;
+  run(game, 16);
+  check(game.kindsOn(tile.x, tile.z).join(",") === "tree", "left " + game.kindsOn(tile.x, tile.z).join(","));
+  check(game.allThings().filter(t => t.kind === "tree").length === trees + 7, "six new trees and the one left");
+  check(everyEnergy() === before, "no energy lost or gained");
+});
+
+test("a robot he can see on a rock he can't: the robot goes down to a tree, the rock stays", function () {
+  const game = newGame(PLAIN);
+  const tile = squareAwayFromPlayer(game);
+  game.addThing("rock", tile.x, tile.z);
+  game.addThing("robot", tile.x, tile.z);
+  guardianSeesOnly(game, tile, [1]);
+  run(game, 12);
+  check(game.kindsOn(tile.x, tile.z).join(",") === "rock,tree", "left " + game.kindsOn(tile.x, tile.z).join(","));
+});
+
+test("the Guardian drains a robot whose head he can see over a hill, though its ground is hidden", function () {
+  const game = newGame(PLAIN);
+  const w = guardianOf(game);
+  // A free square whose ground he can't see, but where he would see a robot
+  let found = null;
+  for (const tile of game.flatTiles) {
+    if (game.isTakenOrTarget(tile.x, tile.z)) continue;
+    const ground = groundOf(game, tile.x, tile.z);
+    w.thing.facing = Guardian.facingToward(ground.x - w.thing.foot.x, ground.z - w.thing.foot.z);
+    const from = Game.lensTip(w.thing);
+    const robot = { kind: "robot", x: tile.x, z: tile.z, foot: ground };
+    if (!game.watcherSeesGround(w, from, tile.x, tile.z, {}) && game.watcherSeesThing(w, from, robot)) { found = tile; break; }
+  }
+  check(found, "no such square");
+  game.addThing("robot", found.x, found.z);
+  run(game, 6.5);
+  check(game.kindsOn(found.x, found.z).join(",") === "tree", "left " + game.kindsOn(found.x, found.z).join(","));
+});
+
+test("a tree by itself is left alone", function () {
+  const game = newGame(PLAIN);
+  const tile = squareAwayFromPlayer(game);
+  const tree = game.addThing("tree", tile.x, tile.z);
+  run(game, 5);
+  check(game.topOn(tile.x, tile.z) === tree && !tree.absorbed);
+});
+
 // ---------------------------------------------------------------------------
 // Pausing
 // ---------------------------------------------------------------------------
@@ -428,6 +555,7 @@ test("moving into a robot on the target wins: fireworks, then the next level aft
   const result = reachTarget(game);
   check(result.ok, result.reason);
   check(game.events.some(e => e.type === "win"), "win");
+  check(game.events.some(e => e.type === "sound" && e.name === "win"), "the winning tune");
   run(game, 7.5);
   check(game.number === PLAIN, "too soon");
   run(game, 1);

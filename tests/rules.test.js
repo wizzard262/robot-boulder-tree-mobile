@@ -115,8 +115,17 @@ test("trees, rocks and robots block the watchers; watchers don't", function () {
   check(Guardian.blocksSight("tree") && Guardian.blocksSight("rock") && Guardian.blocksSight("robot"));
   check(!Guardian.blocksSight("guardian") && !Guardian.blocksSight("sentry"));
 });
-test("half a stud up counts as up on rocks", function () {
-  check(Guardian.isUpOnRocks(10.5, 10) && !Guardian.isUpOnRocks(10.2, 10));
+test("a watcher wants a stack while there's more than one tree left from the lowest thing he sees", function () {
+  check(Guardian.wantsStack(["robot"], 0) && Guardian.wantsStack(["rock"], 0), "a rock or robot");
+  check(!Guardian.wantsStack(["tree"], 0) && !Guardian.wantsStack([], 0), "one tree, or nothing");
+  check(Guardian.wantsStack(["rock", "tree"], 0), "a tree on a rock he sees");
+  check(!Guardian.wantsStack(["rock", "tree"], 1), "a tree on a rock he can't see");
+  check(Guardian.wantsStack(["rock", "robot"], 1), "a robot on a rock he can't see");
+});
+test("the buzz is steady above 10 energy, then climbs with each of the last 10 points lost", function () {
+  check(Guardian.buzzPitch(50) === 1 && Guardian.buzzPitch(10) === 1, "steady");
+  for (let energy = 10; energy > 0; energy--) check(Guardian.buzzPitch(energy - 1) > Guardian.buzzPitch(energy), "at " + energy);
+  check(near(Guardian.buzzPitch(0), Math.pow(2, 1.5)), "an octave and a half up at nothing");
 });
 test("pickOne picks from the list, and nothing from an empty one", function () {
   check(Guardian.pickOne(["a", "b", "c"], () => 0) === "a" && Guardian.pickOne(["a", "b", "c"], () => 1) === "c");
@@ -168,7 +177,7 @@ test("the level titles name the tutorial and the sentries", function () {
 
 // ---- Tutorial
 test("the tutorial has six steps, each with mouse and touch words", function () {
-  check(Tutorial.COUNT === 6);
+  check(Tutorial.COUNT === 7);
   check(Tutorial.STEPS.every(s => s.done && s.mouse && s.touch));
 });
 test("the tutorial shows the first step not yet done, in any order, and nothing once all are done", function () {
@@ -181,15 +190,25 @@ test("the tutorial shows the first step not yet done, in any order, and nothing 
   for (const step of Tutorial.STEPS) Tutorial.mark(done, step.done);
   check(Tutorial.current(done) === null);
 });
+test("winning finishes the tutorial even if a step was skipped", function () {
+  const done = Tutorial.start();
+  check(Tutorial.mark(done, "won") && Tutorial.current(done) === null);
+});
 test("game events become tutorial steps", function () {
   check(Tutorial.happened({ type: "remove", thing: { kind: "tree" } }) === "absorbedTree");
   check(Tutorial.happened({ type: "remove", thing: { kind: "guardian" } }) === "absorbedGuardian");
   check(Tutorial.happened({ type: "remove", thing: { kind: "rock" } }) === null);
-  check(Tutorial.happened({ type: "add", thing: { kind: "robot" } }) === "madeRobot");
-  check(Tutorial.happened({ type: "add", thing: { kind: "tree" } }) === null);
+  check(Tutorial.happened({ type: "made", thing: { kind: "robot" } }) === "madeRobot");
+  check(Tutorial.happened({ type: "made", thing: { kind: "tree" } }) === "madeTree");
+  check(Tutorial.happened({ type: "made", thing: { kind: "rock" } }) === null);
+  check(Tutorial.happened({ type: "add", thing: { kind: "tree" } }) === null, "a drained rock turning into a tree isn't making one");
   check(Tutorial.happened({ type: "body" }) === "moved");
   check(Tutorial.happened({ type: "win" }) === "won");
   check(Tutorial.happened({ type: "energy", energy: 3 }) === null);
+});
+test("the tutorial tells the player to hide behind trees", function () {
+  const step = Tutorial.STEPS.find(s => s.done === "madeTree");
+  check(step && step.mouse.includes("screen") && step.touch.includes("screen") && step.touch.includes("TREE"));
 });
 test("sentries take the highest squares that are spread out", function () {
   const tiles = [

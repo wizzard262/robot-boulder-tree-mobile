@@ -17,7 +17,8 @@
 
 - `node tests/rules.test.js` (energy, stacking, watchers' rules, the 25 levels getting harder, the tutorial's steps, pause clock, saved progress, shapes)
 - `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its sentries)
-- `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the LOOK pad, the phone's view and pinch zoom)
+- `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the phone's view and pinch zoom)
+- `node tests/aim.test.js` (a moved aim or a still one)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
 - Add words to run only matching tests: `node tests/game.test.js "absorb"`
 
@@ -33,9 +34,23 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 | `js/geometry.js` | World positions (same studs as Roblox: 8-stud squares, 4-stud steps, corner at 24,0,24) and **our own sight lines** (Roblox used its physics raycasts) |
 | `js/game.js` | Everything that happens, no drawing: stacks, absorbing, making, moving, watchers as a state machine on a game clock, levels, pause, saving. Events to the screen through `game.on` |
 | `js/models.js` | three.js drawing: landscape, things, hatching overlay, target, fireworks |
-| `js/sound.js` | The Roblox game's own WAV sounds in `sounds/` |
-| `js/touch.js` | The phone controls' sums, no page: how far a drag turns the view, edge turning, the LOOK pad, the phone's view and pinch zoom, the middle of the screen |
+| `js/aim.js` | Whether the player moved their aim, or the thing under it just changed shape |
+| `js/sun-image.js` | The sun's picture |
+| `js/sound.js` | The WAV sounds in `sounds/`: the Roblox game's own, plus the beam and win sounds made here |
+| `js/touch.js` | The phone controls' sums, no page: how far a drag turns the view, edge turning, the phone's view and pinch zoom, the middle of the screen |
 | `js/main.js` | The screen (port of `PlayerView.client.luau`): camera, reticle, menus, level picker, pause, input (mouse and touch) |
+
+## Rules changed on v7 (2026-12-15, the same in the phone and computer versions; Roblox still has the old ones)
+
+- Absorbing: point at a thing itself, or at its square's ground. Either way some of that ground must be in sight (`playerSeesGroundOf` tries 49 spots; the robot's, rock's or tree's own shape can hide some, never all from above). A still aim keeps absorbing the same square while the things on it change shape (`js/aim.js`); move the aim to sweep on
+- Moving into a robot: with the pointer on the robot it always works, however high its pile; from its square or rocks, any part of it in sight will do (`playerSeesRobot`)
+- The watchers needn't see the ground: any part of a rock or robot (the player's too) will do (`watcherSeesThing`: foot, middle or head). Whole-square cover still applies
+  - What he sees goes down to **one tree**, a point every 2 seconds, each point planted as a tree on a random empty square (`Guardian.wantsStack`)
+  - He takes only what he sees of a stack: a robot on a rock he can't see goes down to a tree on that rock, and the rock stays
+  - So hatching (ground he sees) doesn't show every danger: a robot's head can stick up into his view from a clear square
+- Energy shows as little trees at the top, 30 to a row, no number
+- Sounds: `sounds/win.wav` ("Dash", picked by Steve) is a power-up tune made by `python tools/make-win.py`, played with the fireworks; the buzz climbs an octave and a half over the last 10 energy (`Guardian.buzzPitch`). The sound tools share `tools/soundkit.py`
+- The sun is Swooping Simulator's Sun King picture (`js/sun-image.js`, a copy), low in the sky on the side the light comes from
 
 ## How it differs from the Roblox version
 
@@ -49,7 +64,7 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 
 ## 25 levels and the tutorial (v3)
 
-- Level 1 is the **tutorial**: low hills (14), lots of trees, no sentries, and the Guardian **asleep** (he never looks, turns or drains). A box top left shows six steps (look around, absorb a tree, make a robot, move into it, absorb the Guardian, finish), in mouse or touch words; each is ticked off when first done, in any order (`Rules.Tutorial`). Finishing it shows "well done" with a warning that from now on the Guardian turns; it stays up for 12 seconds on level 2
+- Level 1 is the **tutorial**: low hills (14), lots of trees, no sentries, and the Guardian **asleep** (he never looks, turns or drains). A box top left shows seven steps (look around, absorb a tree, make a robot, move into it, make a tree to hide behind (v7), absorb the Guardian, finish), in mouse or touch words; each is ticked off when first done, in any order (`Rules.Tutorial`). Winning finishes it whatever was skipped. Finishing it shows "well done" with a warning that from now on the Guardian turns; it stays up for 12 seconds on level 2
 - Levels 2 to 25 get harder step by step: hills 20 → 32, trees 30% → 8%, sentries 0 → 6, and each watcher's turn time 30 → 16 seconds (`turnSeconds`, new). Levels 2, 3, 5, 6, 8, 9 and 11 are the old eight's seeds; the others were picked so the climb from the start to the top grows from about 12 to 25 steps
 - Saved progress uses its own key, as both versions share the github.io address
 
@@ -57,12 +72,12 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 
 - One finger dragged across the landscape turns the view (the landscape moves with the finger); the reticle stays in the middle
 - v4: a dragging finger held in the outer **15%** of the screen keeps turning, as if still dragging (faster nearer the edge). A side only counts once the finger has been clear of its band in that drag, so a finger put down near an edge and dragged away doesn't turn the wrong way
-- v4: **LOOK** pad, bottom left (v6: its middle a quarter of the way in from the left): hold and push; it works like a joystick (push right = turn right, push up = look up), faster the further it's pushed. v5: 60% as fast (54° a second at the rim)
-- Hold **ABSORB** (round, bottom right; v6: its middle a quarter of the way in from the right) to absorb the square under the reticle; drag with another finger while holding to sweep
-- v4: **TREE (1), ROCK (2), ROBOT (3), TRANSFER** along the bottom (v6: in the middle, between LOOK and ABSORB, each a small picture in the game's colours with its name and cost under it; the pictures are SVG symbols at the top of `index.html`), act straight away on the square under the reticle (MAKE and its menu are gone on phones). Each is greyed out when it can't be used there (or can't be afforded); a tap on a grey one says why
+- v7: the LOOK pad is gone; dragging is the only way to look. **Everything to press is in the right half** (ABSORB's middle at 87.5% across, the build buttons from the middle of the screen up to it), so the whole left half is free to drag
+- Hold **ABSORB** (round, bottom right) to absorb the square or thing under the reticle; drag with another finger while holding to sweep
+- v4: **TREE (1), ROCK (2), ROBOT (3), TRANSFER** along the bottom (v6: each a small picture in the game's colours with its name and cost under it; the pictures are SVG symbols at the top of `index.html`), act straight away on the square under the reticle (MAKE and its menu are gone on phones). Each is greyed out when it can't be used there (or can't be afforded); a tap on a grey one says why
 - v4: **TRANSFER** works pointing at the robot, the ground of its square or the rocks under it (`game.choicesOn`); the computer's right-click menu now offers Move into robot the same way
 - v4: **Pause is top right**, on phones and computers; the pause cover has **Change level** (the Levels button is gone). Picking a level carries on playing
-- v5: **Zoom** (replaces v4's magnifier, which didn't work well): a phone's view is **45°** tall (a computer's 70°), so far-off squares are bigger; **two fingers pinch** to zoom in up to 4× more and back out ("ZOOM ×n" under Pause while zoomed). A finger left from a pinch doesn't turn; edge turning and LOOK slow down while zoomed
+- v5: **Zoom** (replaces v4's magnifier, which didn't work well): a phone's view is **45°** tall (a computer's 70°), so far-off squares are bigger; **two fingers pinch** to zoom in up to 4× more and back out ("ZOOM ×n" under Pause while zoomed). A finger left from a pinch doesn't turn; edge turning slows down while zoomed
 - Play goes full screen and locks sideways where the browser allows (not on an iPhone); held upright, a cover asks to turn the phone
 - A real mouse moving turns the touch controls off again (laptops with touch screens)
 

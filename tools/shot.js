@@ -64,29 +64,28 @@ const { chromium } = require(path.join(__dirname, "..", "..", "harrier-carrier-p
     await shot("moved");
   }
 
-  // Find, on screen, the ground of a square with a tree on it and a bare flat square
+  // Find, on screen, a tree (some of its ground in sight) and a bare flat square
   const spots = await page.evaluate(() => {
     const g = Play.game;
     let tree = null, bare = null;
     for (let y = 200; y < 820 && !(tree && bare); y += 12) {
       for (let x = 100; x < 1500 && !(tree && bare); x += 12) {
         const hit = Play.hitAt(x, y);
-        if (!hit || hit.thing || !hit.tileX || !hit.flat) continue;
-        const top = g.topOn(hit.tileX, hit.tileZ);
-        if (!tree && top && top.kind === "tree") tree = { x, y };
-        if (!bare && !top) bare = { x, y };
+        if (!hit) continue;
+        if (!tree && hit.thing && hit.thing.kind === "tree" && g.playerSeesGroundOf(hit.thing.x, hit.thing.z)) tree = { x, y };
+        if (!bare && !hit.thing && hit.tileX && hit.flat && !g.topOn(hit.tileX, hit.tileZ)) bare = { x, y };
       }
     }
     return { tree, bare };
   });
   console.log("spots:", JSON.stringify(spots));
 
-  // Hold the left button on the tree's ground: it is absorbed
+  // Hold the left button on the tree itself: it is absorbed
   if (spots.tree) {
     const before = await page.evaluate(() => Play.game.player.energy);
     await page.mouse.move(spots.tree.x, spots.tree.y);
     await page.waitForTimeout(300);
-    await shot("pointing-at-ground");
+    await shot("pointing-at-tree");
     await page.mouse.down();
     await page.waitForTimeout(1600);
     await page.mouse.up();

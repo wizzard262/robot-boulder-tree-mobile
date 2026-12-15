@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Robot Boulder Tree</title>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <!-- the 3D view fills the window -->
 <div id="view"></div>
 
 <!-- the screen over the view -->
-<div id="energy"></div>
-<div id="message"></div>
-<div id="watched"></div>
+<!-- the player's energy as rows of little trees, then messages and the warning under them -->
+<div id="top-words">
+  <div id="energy" role="img"></div>
+  <div id="message"></div>
+  <div id="watched"></div>
+</div>
+<template id="energy-tree"><svg viewBox="5 2 22 28"><use href="#icon-tree" width="32" height="32"/></svg></template>
 <div id="banner"></div>
 <div id="help"></div>
 <div id="version"></div>
@@ -60,8 +64,7 @@
   </symbol>
 </svg>
 
-<!-- phones: hold LOOK (a quarter of the way in from the left) and push to turn; the build buttons in the middle act on what's under the cross -->
-<div id="look-pad" class="touch-only"><div class="knob"></div><small>LOOK</small></div>
+<!-- phones: everything to press is in the right half, so the left half is free to drag; the build buttons act on what's under the cross -->
 <div id="build-bar" class="touch-only">
   <button class="build" data-kind="tree" aria-label="Tree"><svg><use href="#icon-tree"/></svg><small>TREE 1</small></button>
   <button class="build" data-kind="rock" aria-label="Rock"><svg><use href="#icon-rock"/></svg><small>ROCK 2</small></button>
@@ -79,33 +82,35 @@
     <h1>ROBOT BOULDER TREE</h1>
     <p class="line">Climb. Absorb. Don't get seen.</p>
     <ul class="mouse-only">
-      <li>You are a robot standing still. Climb to the <b>red target</b> on the highest square</li>
-      <li><b>Hold the left button</b> on a square's ground to absorb what stands on it (keep holding and sweep to the next square)</li>
+      <li>You are a robot standing still. Climb to the <b>red target</b> on the highest square. The <b>row of trees</b> at the top is your energy</li>
+      <li><b>Hold the left button</b> on a thing, or on its square, to absorb it while you can see its ground (keep holding and sweep to the next square)</li>
       <li><b>Right click</b> to make a tree (1), boulder (2) or robot (3), or to move into a robot you can see</li>
       <li>Push the pointer to a <b>screen edge</b> or use the <b>arrow keys</b> to turn. <b>P</b> pauses</li>
-      <li>Absorb the <b>Guardian</b> on the top square, build a robot there and move into it. Stay out of the hatched views</li>
+      <li>Absorb the <b>Guardian</b> on the top square, build a robot there and move into it. Stay out of the hatched views, or hide behind trees</li>
     </ul>
     <ul class="touch-only">
-      <li>You are a robot standing still. Climb to the <b>red target</b> on the highest square</li>
-      <li><b>Drag</b> the landscape, or hold <b>LOOK</b> (bottom left) and push it, to look around. The cross in the middle is where you point</li>
-      <li><b>Hold ABSORB</b> to take in what stands on the square under the cross (keep holding and drag to the next square)</li>
+      <li>You are a robot standing still. Climb to the <b>red target</b> on the highest square. The <b>row of trees</b> at the top is your energy</li>
+      <li><b>Drag</b> the landscape to look around. The cross in the middle is where you point</li>
+      <li><b>Hold ABSORB</b> to take in the thing under the cross while you can see its ground (keep holding and drag to the next square)</li>
       <li><b>TREE</b> (1), <b>ROCK</b> (2) and <b>ROBOT</b> (3) build on the square under the cross; <b>TRANSFER</b> moves you into the robot on it</li>
       <li><b>Pinch</b> with two fingers to zoom in on far-off squares, and back out. <b>Pause</b> (top right) lets you change level</li>
-      <li>Absorb the <b>Guardian</b> on the top square, build a robot there and move into it. Stay out of the hatched views</li>
+      <li>Absorb the <b>Guardian</b> on the top square, build a robot there and move into it. Stay out of the hatched views, or hide behind trees</li>
     </ul>
     <button id="play">PLAY</button>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/landscape.js?v=6"></script>
-<script src="js/rules.js?v=6"></script>
-<script src="js/shapes.js?v=6"></script>
-<script src="js/geometry.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
-<script src="js/models.js?v=6"></script>
-<script src="js/sound.js?v=6"></script>
-<script src="js/touch.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
+<script src="js/landscape.js?v=7"></script>
+<script src="js/rules.js?v=7"></script>
+<script src="js/shapes.js?v=7"></script>
+<script src="js/geometry.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
+<script src="js/sun-image.js?v=7"></script>
+<script src="js/models.js?v=7"></script>
+<script src="js/sound.js?v=7"></script>
+<script src="js/aim.js?v=7"></script>
+<script src="js/touch.js?v=7"></script>
+<script src="js/main.js?v=7"></script>
 </body>
 </html>

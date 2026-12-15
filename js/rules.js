@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 6,
+    NUMBER: 7,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -179,9 +179,6 @@
   // Things worth this much or less are left alone (trees)
   Guardian.LEAVES_WORTH = 1;
 
-  // How far (in studs) above its square's ground a thing's foot must be to count as up on rocks
-  Guardian.UP_ON_ROCKS_STUDS = 0.5;
-
   // A little slack for rounding, so a thing exactly on the edge of his view counts as in it
   const SLACK = 1e-9;
 
@@ -260,9 +257,26 @@
     return kind === "tree" || kind === "rock" || kind === "robot";
   };
 
-  // True if a thing stands up on rocks rather than on its square's ground
-  Guardian.isUpOnRocks = function (footY, groundY) {
-    return footY - groundY >= Guardian.UP_ON_ROCKS_STUDS;
+  // The player's last points of energy, over which the buzz of being drained climbs, and how far it climbs in octaves
+  Guardian.URGENT_ENERGY = 10;
+  Guardian.URGENT_OCTAVES = 1.5;
+
+  // How high the buzz sounds at this much energy: 1 (as recorded) with more than the last 10 points left,
+  // then an even step higher for each point lost, so it sounds more and more urgent
+  Guardian.buzzPitch = function (energy) {
+    const lost = Math.max(0, Guardian.URGENT_ENERGY - Math.max(0, energy));
+    const octaves = Guardian.URGENT_OCTAVES * lost / Guardian.URGENT_ENERGY;
+    return Math.pow(2, octaves);
+  };
+
+  // True if a watcher has something to drain on a square: kinds = its stack, bottom to top; lowestSeen = the place
+  // (0 = the bottom) of the lowest thing he can see. He takes points off the top until one tree is left standing
+  // where that lowest thing was: so a tree on top still has to go while he can see a rock under it.
+  Guardian.wantsStack = function (kinds, lowestSeen) {
+    const topPlace = kinds.length - 1;
+    if (topPlace < 0) return false;
+    if (topPlace > lowestSeen) return true;
+    return Guardian.wantsToDrain(Energy.valueOf(kinds[topPlace]));
   };
 
   // Picks one item from a list at random (nextRandom gives 0 to 1); null for an empty list
@@ -378,12 +392,12 @@
     {
       done: "looked",
       mouse: "Look around: push the pointer to a screen edge, or use the arrow keys",
-      touch: "Look around: drag the landscape with one finger, or hold LOOK (bottom left) and push it",
+      touch: "Look around: drag the landscape with one finger",
     },
     {
       done: "absorbedTree",
-      mouse: "Point at the ground beside a tree (on its square) and hold the left button until the tree is gone. +1 energy",
-      touch: "Turn until the cross is on the ground beside a tree (on its square), then hold ABSORB until the tree is gone. +1 energy",
+      mouse: "Point at a tree whose ground you can see and hold the left button until the tree is gone. It joins your energy, the row of trees at the top",
+      touch: "Turn until the cross is on a tree whose ground you can see, then hold ABSORB until the tree is gone. It joins your energy, the row of trees at the top",
     },
     {
       done: "madeRobot",
@@ -396,9 +410,14 @@
       touch: "Put the cross on your new robot (or its square) and tap TRANSFER. You look out from up there now",
     },
     {
+      done: "madeTree",
+      mouse: "Watchers can't see through trees. Right click a flat square between you and the Guardian and pick Tree (costs 1). Use one or more as a screen to hide behind when he or a Sentry looks your way",
+      touch: "Watchers can't see through trees. Put the cross on a flat square between you and the Guardian and tap TREE (costs 1). Use one or more as a screen to hide behind when he or a Sentry looks your way",
+    },
+    {
       done: "absorbedGuardian",
-      mouse: "Keep climbing until you can see the Guardian on the top square, by the red beam. Hold the left button on the ground of his square to absorb him",
-      touch: "Keep climbing until you can see the Guardian on the top square, by the red beam. Put the cross on the ground of his square and hold ABSORB",
+      mouse: "Keep climbing until you can see the Guardian on the top square, by the red beam. Once you can see the ground he stands on, hold the left button on him to absorb him",
+      touch: "Keep climbing until you can see the Guardian on the top square, by the red beam. Once you can see the ground he stands on, put the cross on him and hold ABSORB",
     },
     {
       done: "won",
@@ -410,20 +429,21 @@
 
   // Shown under the step while the tutorial is on, and once it's finished
   Tutorial.ASLEEP = "The Guardian is asleep on this level";
-  Tutorial.WELL_DONE = "Well done! From now on the Guardian turns: if he sees you, he drains your energy. Stay out of the hatched views";
+  Tutorial.WELL_DONE = "Well done! From now on the Guardian turns: if he sees you, he drains your energy. Stay out of the hatched views, and build a screen of trees to hide behind";
 
   // A fresh tutorial: nothing done yet
   Tutorial.start = function () {
     return Tutorial.STEPS.map(function () { return false; });
   };
 
-  // What a game event means for the tutorial, or null: a tree taken in, a robot made, moving into a robot,
-  // the Guardian taken in, winning. (Events from building the level come before it starts, so they don't count.)
+  // What a game event means for the tutorial, or null: a tree taken in, a robot or tree made by the player,
+  // moving into a robot, the Guardian taken in, winning. (Events from building the level don't count.)
   Tutorial.happened = function (event) {
     const kind = event.thing ? event.thing.kind : null;
     if (event.type === "remove" && kind === "tree") return "absorbedTree";
     if (event.type === "remove" && kind === "guardian") return "absorbedGuardian";
-    if (event.type === "add" && kind === "robot") return "madeRobot";
+    if (event.type === "made" && kind === "robot") return "madeRobot";
+    if (event.type === "made" && kind === "tree") return "madeTree";
     if (event.type === "body") return "moved";
     if (event.type === "win") return "won";
     return null;
@@ -434,6 +454,9 @@
     const index = Tutorial.STEPS.findIndex(function (step) { return step.done === happened; });
     if (index === -1 || done[index]) return false;
     done[index] = true;
+
+    // Winning ends the tutorial, whatever was skipped on the way (you can win without hiding)
+    if (happened === "won") done.fill(true);
     return true;
   };
 

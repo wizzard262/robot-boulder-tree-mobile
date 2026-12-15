@@ -2,14 +2,11 @@
 #   python tools/make-beam.py
 # A cluster of high bell-like tones that sparkle on and off quickly, over a soft hiss, swelling up, holding,
 # then fading away, with a slow rise in pitch. Our own sound (no recordings used).
-import os
-import wave
-
 import numpy as np
 
-RATE = 44100
+from soundkit import RATE, echo, normalise, write_wav
+
 SECONDS = 2.2
-OUT = os.path.join(os.path.dirname(__file__), "..", "sounds", "beam.wav")
 
 # The tones in the shimmer (Hz): a loose, slightly clashing chord high up, so it rings like a chime cluster
 TONES = [1046.5, 1318.5, 1480.0, 1760.0, 2093.0, 2489.0, 2960.0, 3520.0]
@@ -59,30 +56,6 @@ def hiss(t):
     return softened * sparkle(t, 40, seed=50)
 
 
-def echo(signal, seconds, amount):
-    # Adds a quieter copy a moment later, so it sounds like it's in a room
-    delay = int(RATE * seconds)
-    echoed = signal.copy()
-    echoed[delay:] += amount * signal[:-delay]
-    return echoed
-
-
-def normalise(signal, peak=0.9):
-    # Scales the loudest point to peak
-    return signal * (peak / np.max(np.abs(signal)))
-
-
-def write_wav(path, signal):
-    # 16-bit mono WAV, the same as the game's other sounds
-    samples = (np.clip(signal, -1, 1) * 32767).astype("<i2")
-    with wave.open(path, "wb") as file:
-        file.setnchannels(1)
-        file.setsampwidth(2)
-        file.setframerate(RATE)
-        file.writeframes(samples.tobytes())
-    print("Wrote " + os.path.normpath(path) + " (" + str(SECONDS) + " s)")
-
-
 def make_beam():
     # The shimmer and hiss together, shaped by the swell, with a short echo
     t = timeline()
@@ -93,4 +66,4 @@ def make_beam():
 
 
 if __name__ == "__main__":
-    write_wav(OUT, make_beam())
+    write_wav("beam.wav", make_beam())
