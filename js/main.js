@@ -502,9 +502,16 @@
     return { point: hit.point, tileX: tile.x, tileZ: tile.z, flat: tile.flat };
   }
 
-  // What's under the reticle now
+  // What's under the reticle now: its middle, or a flat square or thing a few pixels off it when the middle just
+  // misses (a far square seen edge-on is only a few pixels high)
   function hitUnderReticle() {
-    return hitAt(mouse.x, mouse.y);
+    // What's right under the middle
+    const middleHit = hitAt(mouse.x, mouse.y);
+
+    // Otherwise the nearest useful hit round it
+    return Aim.forgivingHit(middleHit, function (offsetX, offsetY) {
+      return hitAt(mouse.x + offsetX, mouse.y + offsetY);
+    });
   }
 
   // The square a hit belongs to: a landscape square, or the square a thing stands on

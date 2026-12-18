@@ -81,3 +81,10 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve picked: start with 15 energy and check every level (rather than only fixing the bad four, or trees near the start); keep the theme and the name Robot Boulder Tree; the watchers become the Overseer and Lookouts. Then: make all that and push it
 - Built (v9): 15 energy at the start; level 16 gets seed 1963; `tests/levels.test.js` plays a saved winning route for every level and fails if one leaves less than 5 energy spare; the Overseer and Lookouts on screen (the picker says "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS")
 - Assumptions: only the words on screen and in the notes change; the code keeps `guardian` and `guard`; the computer version and Roblox keep the old names and 10 energy
+
+## 11. Robots on tall piles, and a forgiving aim (2026-12-18)
+
+- Steve: putting a robot on a tall pile of boulders sometimes says I can't see the square. If I can see the ground of the square, I should always be able to put a robot on top and transfer
+- Steve: when a square is in sight but only a few pixels high at that angle, make the aim more forgiving: a few pixels above or below, the intent is still clear, so treat the target area as larger
+- Built (v10): making needs the top in sight or some of the square's ground; moving into a robot also works when its square's ground is in sight. The reticle looks up to 12 pixels above and below (6 to the sides) when its middle is on a slope, the sky or an edge wall, and takes the nearest flat square or thing
+- Assumptions: the rule covers rocks and trees too, not only robots; the forgiving aim never moves off a flat square or thing already under the middle; the same for the mouse on a computer screen; only the phone version

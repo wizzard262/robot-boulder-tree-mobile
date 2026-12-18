@@ -20,7 +20,7 @@
 - `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its guards)
 - `node tests/levels.test.js` (every level can be won with at least 5 energy to spare: plays again the route `tools/check-levels.js` found, kept in `tests/fixtures/level-routes.json`; after changing a level, the landscape or the rules, run `node tools/check-levels.js <numbers> --save`)
 - `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the phone's view and pinch zoom)
-- `node tests/aim.test.js` (a moved aim or a still one)
+- `node tests/aim.test.js` (a moved aim or a still one; the forgiving aim)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
 - Add words to run only matching tests: `node tests/game.test.js "absorb"`
 
@@ -60,6 +60,11 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - The level picker lists each level as "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS" (`Levels.listing`); the tutorial adds "(TUTORIAL)"
 - Every level starts with **15 energy** (was 10): with 10, level 10 left 1 energy spare on its safest route and level 21 none, so one look from a watcher ended them
 - Level 16 has a new seed (1963; 1948 couldn't be won at all)
+
+## Building on tall piles and a forgiving aim (v10, 2026-12-18, phone version only)
+
+- Making something needs the top it would stand on in sight **or some of the square's ground** (`playerSeesGroundOf`): a pile of rocks taller than the eyes hides its own top, and that used to say "can't see". Moving into a robot works the same way: pointed at, any part of it in sight, or its square's ground in sight
+- **Forgiving aim** (`Aim.forgivingHit` in `js/aim.js`): when the reticle's middle lands on a slope, the sky or an edge wall, the screen tries spots up to 12 px above and below (and 6 px to each side), 3 px apart, nearest first, and takes the first flat square or thing. A far square seen edge-on is only a few pixels high. The lit-up square shows what was picked
 
 ## How it differs from the Roblox version
 
