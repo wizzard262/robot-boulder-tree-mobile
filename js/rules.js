@@ -382,6 +382,17 @@
     return words;
   };
 
+  // The words on a level's button in the level picker, e.g. "LEVEL 01: 1 GUARDIAN, 0 GUARDS".
+  // There is always one Guardian; the tutorial says so after the count, as he sleeps there.
+  Levels.listing = function (number) {
+    const level = Levels.get(number);
+    const twoDigits = number < 10 ? "0" + number : String(number);
+    const guardWord = level.guards === 1 ? " GUARD" : " GUARDS";
+    const words = "LEVEL " + twoDigits + ": 1 GUARDIAN, " + level.guards + guardWord;
+    if (level.tutorial) return words + " (TUTORIAL)";
+    return words;
+  };
+
   // ---------------------------------------------------------------------------
   // Tutorial: the steps shown on level 1, each ticked off when the player first does it, in any order.
   // The step shown is the first one not yet done. Each has words for a mouse and for a phone.

@@ -777,7 +777,7 @@
     heading.textContent = "PICK A LEVEL";
     pickerBox.appendChild(heading);
     for (const number of Rules.Progress.choices(game.best)) {
-      addMenuButton(pickerBox, Rules.Levels.title(number), true, function () {
+      addMenuButton(pickerBox, Rules.Levels.listing(number), true, function () {
         bannerLabel.style.opacity = 0;
         game.pickLevel(number);
       });

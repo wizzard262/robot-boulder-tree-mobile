@@ -168,6 +168,14 @@ test("every level has a different seed", function () {
 test("the next level follows on, and there is none after the last", function () {
   check(Levels.nextAfter(1) === 2 && Levels.nextAfter(24) === 25 && Levels.nextAfter(25) === null);
 });
+test("the level picker lists the Guardian and the guards for each level", function () {
+  check(Levels.listing(1) === "LEVEL 01: 1 GUARDIAN, 0 GUARDS (TUTORIAL)", Levels.listing(1));
+  check(Levels.listing(2) === "LEVEL 02: 1 GUARDIAN, 0 GUARDS", Levels.listing(2));
+  check(Levels.listing(5) === "LEVEL 05: 1 GUARDIAN, 1 GUARD", Levels.listing(5));
+  check(Levels.listing(10) === "LEVEL 10: 1 GUARDIAN, 2 GUARDS", Levels.listing(10));
+  check(Levels.listing(25) === "LEVEL 25: 1 GUARDIAN, 6 GUARDS", Levels.listing(25));
+});
+
 test("the level titles name the tutorial and the guards", function () {
   check(Levels.title(1) === "LEVEL 1 OF 25: TUTORIAL", Levels.title(1));
   check(Levels.title(2) === "LEVEL 2 OF 25", Levels.title(2));

@@ -69,3 +69,12 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: rename sentry to guard everywhere in the code and the game
 - Built (v8): every word on screen, in the code, tests and notes (the older entries above keep the old word). The Guardian keeps his name
 - Assumptions: only the phone and computer versions; the Roblox game still says sentry
+
+## 10. Checking every level; the level picker counts the watchers (2026-12-18)
+
+- Steve: stuck on level 9 or 10, couldn't get enough energy to climb out of a deep valley; it may rely on random tree placement. Challenging is good, but some levels seem too hard or impossible: check all of them
+- Steve: in the level list, show each level as "level 01: 1 guardian, 0 guards" (there's only ever one Guardian)
+- Steve: suggest better names for the game, the guards and the Guardian, and other objects that could change the theme completely
+- Built: `tools/check-levels.js` plays every level with the real rules (watchers never look) and finds the safest route. Found: level 16 can't be won at all; level 10 leaves only 1 energy spare and level 21 none (one look from a watcher ends them); level 19 leaves 3. Levels 7, 10 and 21 start with no energy in sight
+- Built: the level picker says "LEVEL 01: 1 GUARDIAN, 0 GUARDS" (two-digit numbers; the tutorial adds "(TUTORIAL)"); the banner when a level starts is unchanged
+- Assumptions: capitals like the rest of the menus; the fix for the hard levels, the names and the theme wait for Steve's picks
