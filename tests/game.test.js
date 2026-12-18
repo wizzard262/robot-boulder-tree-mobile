@@ -278,7 +278,7 @@ test("making costs energy, stacks only on ground or rock, and needs sight and en
   check(game.make("robot", { tileX: other.x, tileZ: other.z }).reason === "Not enough energy", "energy");
   const og = groundOf(game, other.x, other.z);
   eyesAt(game, eyesThatCantSee(game, { x: og.x, y: og.y + 0.3, z: og.z }));
-  check(game.make("tree", { tileX: other.x, tileZ: other.z }).reason === "You can't see the top of that square", "sight");
+  check(game.make("tree", { tileX: other.x, tileZ: other.z }).reason === "You can't see that square", "sight");
 });
 
 test("a robot high on a pile of rocks, seen from right below: the reticle on it is enough to move in", function () {
@@ -292,6 +292,26 @@ test("a robot high on a pile of rocks, seen from right below: the reticle on it 
   eyesAt(game, { x: ground.x + 3, y: ground.y + 4.3, z: ground.z });
   const result = game.transfer(robot, true);
   check(result.ok && game.player.body === robot && !body.owned, result.reason);
+});
+
+test("a pile of rocks taller than the eyes: with its ground in sight, a robot can still go on top and be moved into", function () {
+  const game = newGame(PLAIN);
+  game.player.energy = 30;
+  // A bare flat square with five rocks on it, and eyes a little above its ground, two squares away
+  const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && !game.isTakenOrTarget(t.x + 2, t.z));
+  for (let i = 0; i < 5; i++) game.addThing("rock", tile.x, tile.z);
+  const ground = groundOf(game, tile.x, tile.z);
+  eyesAt(game, { x: ground.x + 16, y: ground.y + 5.3, z: ground.z });
+  // The pile hides its own top, but some of the ground shows
+  const top = game.standingPoint(tile.x, tile.z);
+  check(!game.playerCanSee({ x: top.x, y: top.y + 0.3, z: top.z }, {}), "the top should be hidden for this test");
+  check(game.playerSeesGroundOf(tile.x, tile.z), "the ground should be in sight for this test");
+  // A robot on top, by pointing at the top rock or the ground; then move in from the ground
+  const made = game.make("robot", { thing: game.topOn(tile.x, tile.z) });
+  check(made.ok, made.reason);
+  const robot = game.topOn(tile.x, tile.z);
+  const moved = game.transfer(robot, false);
+  check(moved.ok && game.player.body === robot, moved.reason);
 });
 
 test("a robot with only its head in sight can be moved into from its square; one wholly hidden can't", function () {

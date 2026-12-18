@@ -512,8 +512,10 @@
     const top = this.topOn(x, z);
     if (!Scenery.canStackOn(top ? top.kind : null)) return no("Can't stack on a tree or robot");
 
-    // The player must be able to see the top it would stand on, and have the energy
-    if (!this.playerCanSee(vec(point.x, point.y + AIM_ABOVE_SURFACE, point.z), {})) return no("You can't see the top of that square");
+    // The player must be able to see the top it would stand on, or some of the square's ground: a pile of rocks
+    // taller than their eyes hides its own top, but they can still build on it (Steve, 2026-12-18)
+    const seesTop = this.playerCanSee(vec(point.x, point.y + AIM_ABOVE_SURFACE, point.z), {});
+    if (!seesTop && !this.playerSeesGroundOf(x, z)) return no("You can't see that square");
     if (!Energy.canAfford(this.player.energy, kind)) return no("Not enough energy");
 
     // Pay for it and make it; a new robot turns to face its maker
@@ -526,7 +528,8 @@
   };
 
   // Moves the player into a robot they can see. pointedAt = true when the reticle is on the robot itself: then it's
-  // in sight for certain, however high its pile of rocks; otherwise some part of it must be in sight.
+  // in sight for certain, however high its pile of rocks; otherwise some part of it, or of its square's ground,
+  // must be in sight (a robot they could build there, they can move into).
   Game.prototype.transfer = function (robot, pointedAt) {
     const refused = this.refusal();
     if (refused) return refused;
@@ -534,7 +537,8 @@
     // It must be a free robot the player can see
     if (!robot || robot.absorbed || robot.kind !== "robot") return no("You can only move into a robot");
     if (robot.owned) return no("You're already in that robot");
-    if (!pointedAt && !this.playerSeesRobot(robot)) return no("You can't see it from here");
+    const inSight = pointedAt || this.playerSeesRobot(robot) || this.playerSeesGroundOf(robot.x, robot.z);
+    if (!inSight) return no("You can't see it from here");
 
     // Move in, looking back at the body left behind
     const oldBody = this.player.body;
