@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 8,
+    NUMBER: 9,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -18,8 +18,9 @@
   // ---------------------------------------------------------------------------
   const Energy = {};
 
-  // Energy the player starts each level with
-  Energy.START = 10;
+  // Energy the player starts each level with (15 since 2026-12-18: with 10, some levels left no room for a single
+  // look from a watcher; tools/check-levels.js checks every level still has some to spare)
+  Energy.START = 15;
 
   // What each kind of thing is worth (the Guardian on the top square 5, a lesser guard 4)
   Energy.VALUES = { tree: 1, rock: 2, robot: 3, guard: 4, guardian: 5 };
@@ -187,10 +188,11 @@
     return kind === "guardian" || kind === "guard";
   };
 
-  // Who the player is told is watching: the Guardian if he's one of them, otherwise a guard
+  // Who the player is told is watching: the Overseer (the Guardian in the code) if he's one of them,
+  // otherwise a Lookout (a guard in the code)
   Guardian.watcherName = function (kinds) {
-    if (kinds.indexOf("guardian") !== -1) return "THE GUARDIAN";
-    return "A GUARD";
+    if (kinds.indexOf("guardian") !== -1) return "THE OVERSEER";
+    return "A LOOKOUT";
   };
 
   // Which way he looks for a facing, as x and z. Facing 0 looks along -Z, the way every model faces.
@@ -297,6 +299,7 @@
   // maxHeight: the tallest hill; trees: the share of flat squares with a tree; turnSeconds: how long each
   // watcher faces one way before turning. Levels 2, 3, 5, 6, 8, 9 and 11 use the Roblox game's seeds; the
   // other seeds were picked so the climb from the start square to the top grows from about 12 to 25 steps.
+  // Level 16's seed was 1948 until 2026-12-18, when tools/check-levels.js found it couldn't be won.
   Levels.LIST = [
     { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, guards: 0, turnSeconds: 30, tutorial: true },
     { number: 2, seed: 2026, maxHeight: 20, trees: 0.30, guards: 0, turnSeconds: 30 },
@@ -313,7 +316,7 @@
     { number: 13, seed: 1805, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 24 },
     { number: 14, seed: 1851, maxHeight: 28, trees: 0.15, guards: 3, turnSeconds: 23 },
     { number: 15, seed: 1915, maxHeight: 28, trees: 0.14, guards: 4, turnSeconds: 24 },
-    { number: 16, seed: 1948, maxHeight: 29, trees: 0.14, guards: 4, turnSeconds: 23 },
+    { number: 16, seed: 1963, maxHeight: 29, trees: 0.14, guards: 4, turnSeconds: 23 },
     { number: 17, seed: 1961, maxHeight: 29, trees: 0.13, guards: 4, turnSeconds: 22 },
     { number: 18, seed: 1980, maxHeight: 30, trees: 0.13, guards: 4, turnSeconds: 21 },
     { number: 19, seed: 1989, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 22 },
@@ -372,23 +375,24 @@
     return picked;
   };
 
-  // The words shown when a level starts, e.g. "LEVEL 5 OF 25: 1 GUARD", or "LEVEL 1 OF 25: TUTORIAL"
+  // The words shown when a level starts, e.g. "LEVEL 5 OF 25: 1 LOOKOUT", or "LEVEL 1 OF 25: TUTORIAL"
+  // (on screen the guards are Lookouts and the Guardian is the Overseer, since 2026-12-18)
   Levels.title = function (number) {
     const level = Levels.get(number);
     const words = "LEVEL " + number + " OF " + Levels.COUNT;
     if (level.tutorial) return words + ": TUTORIAL";
-    if (level.guards === 1) return words + ": 1 GUARD";
-    if (level.guards > 1) return words + ": " + level.guards + " GUARDS";
+    if (level.guards === 1) return words + ": 1 LOOKOUT";
+    if (level.guards > 1) return words + ": " + level.guards + " LOOKOUTS";
     return words;
   };
 
-  // The words on a level's button in the level picker, e.g. "LEVEL 01: 1 GUARDIAN, 0 GUARDS".
-  // There is always one Guardian; the tutorial says so after the count, as he sleeps there.
+  // The words on a level's button in the level picker, e.g. "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS".
+  // There is always one Overseer; the tutorial says so after the count, as he sleeps there.
   Levels.listing = function (number) {
     const level = Levels.get(number);
     const twoDigits = number < 10 ? "0" + number : String(number);
-    const guardWord = level.guards === 1 ? " GUARD" : " GUARDS";
-    const words = "LEVEL " + twoDigits + ": 1 GUARDIAN, " + level.guards + guardWord;
+    const guardWord = level.guards === 1 ? " LOOKOUT" : " LOOKOUTS";
+    const words = "LEVEL " + twoDigits + ": 1 OVERSEER, " + level.guards + guardWord;
     if (level.tutorial) return words + " (TUTORIAL)";
     return words;
   };
@@ -422,13 +426,13 @@
     },
     {
       done: "madeTree",
-      mouse: "Watchers can't see through trees. Right click a flat square between you and the Guardian and pick Tree (costs 1). Use one or more as a screen to hide behind when he or a Guard looks your way",
-      touch: "Watchers can't see through trees. Put the cross on a flat square between you and the Guardian and tap TREE (costs 1). Use one or more as a screen to hide behind when he or a Guard looks your way",
+      mouse: "Watchers can't see through trees. Right click a flat square between you and the Overseer and pick Tree (costs 1). Use one or more as a screen to hide behind when he or a Lookout looks your way",
+      touch: "Watchers can't see through trees. Put the cross on a flat square between you and the Overseer and tap TREE (costs 1). Use one or more as a screen to hide behind when he or a Lookout looks your way",
     },
     {
       done: "absorbedGuardian",
-      mouse: "Keep climbing until you can see the Guardian on the top square, by the red beam. Once you can see the ground he stands on, hold the left button on him to absorb him",
-      touch: "Keep climbing until you can see the Guardian on the top square, by the red beam. Once you can see the ground he stands on, put the cross on him and hold ABSORB",
+      mouse: "Keep climbing until you can see the Overseer on the top square, by the red beam. Once you can see the ground he stands on, hold the left button on him to absorb him",
+      touch: "Keep climbing until you can see the Overseer on the top square, by the red beam. Once you can see the ground he stands on, put the cross on him and hold ABSORB",
     },
     {
       done: "won",
@@ -439,8 +443,8 @@
   Tutorial.COUNT = Tutorial.STEPS.length;
 
   // Shown under the step while the tutorial is on, and once it's finished
-  Tutorial.ASLEEP = "The Guardian is asleep on this level";
-  Tutorial.WELL_DONE = "Well done! From now on the Guardian turns: if he sees you, he drains your energy. Stay out of the hatched views, and build a screen of trees to hide behind";
+  Tutorial.ASLEEP = "The Overseer is asleep on this level";
+  Tutorial.WELL_DONE = "Well done! From now on the Overseer turns: if he sees you, he drains your energy. Stay out of the hatched views, and build a screen of trees to hide behind";
 
   // A fresh tutorial: nothing done yet
   Tutorial.start = function () {

@@ -1,5 +1,6 @@
 // check-levels: plays every level with the real game rules (no watchers turning) to find out whether it can be won,
-// and how much energy is left to spare on the way. Run: node tools/check-levels.js [level numbers...]
+// and how much energy is left to spare on the way. Run: node tools/check-levels.js [level numbers...] [--save]
+//   --save keeps each route found in tests/fixtures/level-routes.json, which tests/levels.test.js plays again
 //   For each level it prints: won or stuck, the energy in sight from the start, and for the safest route it
 //   found the moves and the least energy left in hand after paying for a tower (before the old body comes back).
 // The watchers never look here, so a level it can't win is impossible for anyone; a small spare means very hard.
@@ -8,6 +9,11 @@ const { Levels, Energy, Scenery } = require("../js/rules.js");
 
 // Trying a change: START_ENERGY=15 starts every level with that much energy
 if (process.env.START_ENERGY) Energy.START = Number(process.env.START_ENERGY);
+
+// Trying a change: SEED=1234 gives the level(s) asked for that landscape instead
+if (process.env.SEED) {
+  for (const number of process.argv.slice(2).map(Number).filter(Boolean)) Levels.LIST[number - 1].seed = Number(process.env.SEED);
+}
 
 // How many positions to try before giving up on a level
 const MAX_EXPANSIONS = 4000;
@@ -196,22 +202,76 @@ function checkLevel(number) {
   return { number: number, treesInSight: treesInSight, won: false, startEnergy: startEnergy, bestEye: best.eye, path: best.path, expansions: expansions };
 }
 
-// Each level asked for (or all of them)
-const asked = process.argv.slice(2).map(Number).filter(Boolean);
-const numbers = asked.length > 0 ? asked : Levels.LIST.map(function (level) { return level.number; });
-for (const number of numbers) {
-  const started = Date.now();
-  const result = checkLevel(number);
-  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+// Plays a saved route on a fresh level: the moves in order, absorbing all in sight after each, then the robot on the
+// top square. Returns { won, spare } (spare = the least energy left in hand after paying for a tower).
+function replayRoute(number, route) {
   const game = new Game({ random: () => 0.5 });
+  let won = false;
+  game.on(function (event) { if (event.type === "win") won = true; });
   game.startLevel(number);
-  const startHeight = game.startTile.height;
-  const topHeight = game.target.height;
-  const line = "Level " + number + " (start height " + startHeight + ", top " + topHeight + ", energy in sight at the start " + result.treesInSight + "): ";
-  if (result.won) {
-    console.log(line + "WON in " + result.steps + " moves; safest route leaves " + result.lowest + " energy spare at its tightest ("  + seconds + "s)");
-  } else {
-    console.log(line + "STUCK; best eye height " + result.bestEye.toFixed(1) + " after " + result.path.length + " moves (" + result.expansions + " tried, " + seconds + "s)");
+  harvest(game);
+  let spare = game.player.energy;
+
+  // For each move: the rocks, the robot, move in, note what's left in hand, then absorb what's now in sight
+  for (const move of route) {
+    for (let n = 0; n < move.rocks; n++) {
+      if (!game.make("rock", { tileX: move.x, tileZ: move.z }).ok) return { won: false, spare: spare };
+    }
+    if (!game.make("robot", { tileX: move.x, tileZ: move.z }).ok) return { won: false, spare: spare };
+    const robot = game.topOn(move.x, move.z);
+    if (!game.transfer(robot, game.playerSeesRobot(robot)).ok) return { won: false, spare: spare };
+    spare = Math.min(spare, game.player.energy);
+    harvest(game);
   }
-  if (process.env.SHOW_PATH) console.log("  " + JSON.stringify(result.path));
+
+  // The last step: a robot on the top square, and in
+  const target = game.target;
+  if (!game.make("robot", { tileX: target.x, tileZ: target.z }).ok) return { won: false, spare: spare };
+  spare = Math.min(spare, game.player.energy);
+  game.transfer(game.topOn(target.x, target.z), true);
+  return { won: won, spare: spare };
 }
+
+// Where the safest route found for each level is kept, for tests/levels.test.js to play again quickly
+const ROUTES_FILE = require("path").join(__dirname, "..", "tests", "fixtures", "level-routes.json");
+
+// Run from the command line: check each level asked for (or all of them); --save keeps the routes found
+function main() {
+  const args = process.argv.slice(2);
+  const save = args.indexOf("--save") !== -1;
+  const asked = args.map(Number).filter(Boolean);
+  const numbers = asked.length > 0 ? asked : Levels.LIST.map(function (level) { return level.number; });
+  const fs = require("fs");
+  const routes = fs.existsSync(ROUTES_FILE) ? JSON.parse(fs.readFileSync(ROUTES_FILE, "utf8")) : {};
+
+  // For each level: search, print what was found, and keep the route
+  for (const number of numbers) {
+    const started = Date.now();
+    const result = checkLevel(number);
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    const game = new Game({ random: () => 0.5 });
+    game.startLevel(number);
+    const startHeight = game.startTile.height;
+    const topHeight = game.target.height;
+    const line = "Level " + number + " (start height " + startHeight + ", top " + topHeight + ", energy in sight at the start " + result.treesInSight + "): ";
+    if (result.won) {
+      console.log(line + "WON in " + result.steps + " moves; safest route leaves " + result.lowest + " energy spare at its tightest (" + seconds + "s)");
+      routes[number] = result.path.map(function (move) { return { x: move.x, z: move.z, rocks: move.rocks }; });
+    } else {
+      console.log(line + "STUCK; best eye height " + result.bestEye.toFixed(1) + " after " + result.path.length + " moves (" + result.expansions + " tried, " + seconds + "s)");
+    }
+    if (process.env.SHOW_PATH) console.log("  " + JSON.stringify(result.path));
+  }
+
+  // Keep the routes, one level a line
+  if (save) {
+    const lines = Object.keys(routes).sort(function (a, b) { return a - b; }).map(function (number) {
+      return '  "' + number + '": ' + JSON.stringify(routes[number]);
+    });
+    fs.writeFileSync(ROUTES_FILE, "{\n" + lines.join(",\n") + "\n}\n");
+    console.log("Routes saved in " + ROUTES_FILE);
+  }
+}
+
+if (require.main === module) main();
+module.exports = { checkLevel: checkLevel, replayRoute: replayRoute, ROUTES_FILE: ROUTES_FILE };

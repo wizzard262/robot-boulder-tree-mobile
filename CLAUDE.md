@@ -8,7 +8,7 @@
 - Our own game in the style of the C64 classic *The Sentinel*: climb a tiled landscape by absorbing energy without being seen by the watchers. Own name, look and levels; mechanics only
 - After every prompt about the game, add a short summary of it to [PROMPTS.md](PROMPTS.md) (spelling fixed), with any assumptions made
 - Phone check: `node tools/phone-shot.js <number>` (visible browser pretending to be a phone held sideways, 844x390 with touch; sends real touch events: drag, hold ABSORB, MAKE menu, level picker, pause, held upright, and a computer without touch; prints OK/WRONG lines; `--close` to shut it and exit with an error if anything is wrong)
-- Level check: `node tools/check-levels.js [numbers]` plays each level with the real rules but no watchers looking, and prints whether it can be won and the least energy left in hand on the safest route (`SHOW_PATH=1` prints the moves; `START_ENERGY=15` tries another start). Slow: a few seconds to two minutes a level
+- Level check: `node tools/check-levels.js [numbers] [--save]` plays each level with the real rules but no watchers looking, and prints whether it can be won and the least energy left in hand on the safest route (`SHOW_PATH=1` prints the moves; `START_ENERGY=15` tries another start). Slow: a few seconds to two minutes a level
 - After each change, save numbered screenshots in `screenshots/` with `node tools/shot.js <number>` (visible browser; borrows Playwright from `..\harrier-carrier-playwright-tests`; plays a few moves, prints page errors; the window stays open, add `--close` to shut it)
 - The moving-into-a-robot sound (`sounds/beam.wav`, v6) is a sparkling sci-fi shimmer made by `python tools/make-beam.py` (numpy); the other sounds are still the Roblox game's
 - The harriercarrier.com home page pictures (one half each for the Roblox and browser games, shown side by side with a comic zigzag between them): `node tools/make-banner.js` saves them in `screenshots/banner/` (1272x900 PNG); the website keeps webp copies (1272 and 764 wide) in `assets/robot_boulder_tree_*_half*.webp`
@@ -18,6 +18,7 @@
 
 - `node tests/rules.test.js` (energy, stacking, watchers' rules, the 25 levels getting harder, the tutorial's steps, pause clock, saved progress, shapes)
 - `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its guards)
+- `node tests/levels.test.js` (every level can be won with at least 5 energy to spare: plays again the route `tools/check-levels.js` found, kept in `tests/fixtures/level-routes.json`; after changing a level, the landscape or the rules, run `node tools/check-levels.js <numbers> --save`)
 - `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the phone's view and pinch zoom)
 - `node tests/aim.test.js` (a moved aim or a still one)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
@@ -52,6 +53,13 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - Energy shows as little trees at the top, 30 to a row, no number
 - Sounds: `sounds/win.wav` ("Dash", picked by Steve) is a power-up tune made by `python tools/make-win.py`, played with the fireworks; the buzz climbs an octave and a half over the last 10 energy (`Guardian.buzzPitch`). The sound tools share `tools/soundkit.py`
 - The sun is Swooping Simulator's Sun King picture (`js/sun-image.js`, a copy), low in the sky on the side the light comes from
+
+## Names and energy changed on v9 (2026-12-18, phone version only)
+
+- On screen the Guardian is now the **Overseer** and the guards are **Lookouts** (Steve's pick). The code still says `guardian` and `guard` (kinds, `Rules.Guardian`, the sounds), so "Guardian" in the code means the Overseer
+- The level picker lists each level as "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS" (`Levels.listing`); the tutorial adds "(TUTORIAL)"
+- Every level starts with **15 energy** (was 10): with 10, level 10 left 1 energy spare on its safest route and level 21 none, so one look from a watcher ended them
+- Level 16 has a new seed (1963; 1948 couldn't be won at all)
 
 ## How it differs from the Roblox version
 

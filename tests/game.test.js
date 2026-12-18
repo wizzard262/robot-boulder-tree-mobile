@@ -107,11 +107,11 @@ test("a tree blocks the watchers across its whole square, but the player sees pa
 // Starting a level
 // ---------------------------------------------------------------------------
 
-test("every level starts with the player in a robot with 10 energy, away from the edge, the Guardian on the target", function () {
+test("every level starts with the player in a robot with the start energy, away from the edge, the Guardian on the target", function () {
   for (let n = 1; n <= Levels.COUNT; n++) {
     const game = newGame(n);
     const p = game.player;
-    check(p.energy === 10 && !p.dead && p.body && p.body.owned && p.body.kind === "robot", "level " + n + " player");
+    check(p.energy === Energy.START && !p.dead && p.body && p.body.owned && p.body.kind === "robot", "level " + n + " player");
     const s = game.startTile;
     check(s.x > 3 && s.z > 3 && s.x <= 29 && s.z <= 29, "level " + n + " start near the edge");
     check(near(p.eye.y, p.body.foot.y + Geometry.EYE_HEIGHT), "eyes in the head");
@@ -172,9 +172,9 @@ test("absorbing a tree takes 0.7 seconds and gives 1 energy; the tree fades", fu
   const result = game.absorb({ tileX: found.tree.x, tileZ: found.tree.z }, found.point);
   check(result.ok, result.reason);
   run(game, 0.5);
-  check(game.player.energy === 10, "too soon");
+  check(game.player.energy === Energy.START, "too soon");
   run(game, 0.4);
-  check(game.player.energy === 11, "energy " + game.player.energy);
+  check(game.player.energy === Energy.START + 1, "energy " + game.player.energy);
   check(!game.isTaken(found.tree.x, found.tree.z), "tree still there");
   check(game.events.some(e => e.type === "remove" && e.thing === found.tree && e.fade), "fade");
 });
@@ -186,7 +186,7 @@ test("pointing at a thing itself absorbs it, as long as some of its ground is in
   const result = game.absorb({ thing: tree });
   check(result.ok, result.reason);
   run(game, 0.8);
-  check(tree.absorbed && game.player.energy === 11, "energy " + game.player.energy);
+  check(tree.absorbed && game.player.energy === Energy.START + 1, "energy " + game.player.energy);
 });
 
 test("a thing up above eye level can't be absorbed: its ground is out of sight though the thing isn't", function () {
@@ -257,7 +257,7 @@ test("letting go stops absorbing", function () {
   run(game, 0.3);
   game.stopAbsorb();
   run(game, 2);
-  check(game.isTaken(found.tree.x, found.tree.z) && game.player.energy === 10);
+  check(game.isTaken(found.tree.x, found.tree.z) && game.player.energy === Energy.START);
 });
 
 // ---------------------------------------------------------------------------
@@ -268,9 +268,9 @@ test("making costs energy, stacks only on ground or rock, and needs sight and en
   const game = newGame(PLAIN);
   eyesAt(game, { x: 152, y: 400, z: 152 });
   const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && game.make("rock", { tileX: t.x, tileZ: t.z }).ok);
-  check(game.player.energy === 8, "rock costs 2");
+  check(game.player.energy === Energy.START - 2, "rock costs 2");
   check(game.standingPoint(tile.x, tile.z).y === groundOf(game, tile.x, tile.z).y + 4, "stands on the rock");
-  check(game.make("tree", { thing: game.topOn(tile.x, tile.z) }).ok && game.player.energy === 7, "a tree on the rock");
+  check(game.make("tree", { thing: game.topOn(tile.x, tile.z) }).ok && game.player.energy === Energy.START - 3, "a tree on the rock");
   check(game.make("rock", { tileX: tile.x, tileZ: tile.z }).reason === "Can't stack on a tree or robot", "on a tree");
   check(game.make("guardian", { tileX: tile.x, tileZ: tile.z }).reason === "Can't make that", "a watcher");
   game.player.energy = 2;
@@ -387,17 +387,17 @@ test("seen by the Guardian: the warning, 1 energy every 2 seconds, absorbed at 0
   const robot = game.addThing("robot", tile.x, tile.z);
   game.enterBody(robot, game.middle);
   run(game, 0.1);
-  check(game.player.watched && game.player.watchedBy === "THE GUARDIAN", "not watched");
+  check(game.player.watched && game.player.watchedBy === "THE OVERSEER", "not watched");
   run(game, 2.1);
-  check(game.player.energy === 9, "energy " + game.player.energy);
-  run(game, 18);
+  check(game.player.energy === Energy.START - 1, "energy " + game.player.energy);
+  run(game, (Energy.START - 1) * 2);
   check(game.player.dead, "should be absorbed");
   check(game.events.some(e => e.type === "dead"), "dead event");
   check(!game.player.watched, "the warning goes once absorbed");
   const starts = game.events.filter(e => e.type === "levelStart").length;
   run(game, 5.2);
   check(game.events.filter(e => e.type === "levelStart").length === starts + 1 && game.number === PLAIN, "level again");
-  check(!game.player.dead && game.player.energy === 10, "fresh player");
+  check(!game.player.dead && game.player.energy === Energy.START, "fresh player");
 });
 
 test("a tree between the Guardian and the player hides them; up on rocks above it they are seen", function () {
@@ -528,11 +528,11 @@ test("while paused nothing moves and every action is refused", function () {
   run(game, 0.1);
   game.setPaused(true);
   run(game, 20);
-  check(game.player.energy === 10, "drained while paused");
+  check(game.player.energy === Energy.START, "drained while paused");
   check(game.make("tree", { tileX: tile.x, tileZ: tile.z }).reason === "The game is paused", "refused");
   game.setPaused(false);
   run(game, 2.2);
-  check(game.player.energy === 9, "carries on");
+  check(game.player.energy === Energy.START - 1, "carries on");
 });
 
 // ---------------------------------------------------------------------------
@@ -588,7 +588,7 @@ test("on the tutorial the Guardian is asleep: standing in his view for a minute 
   guardian.thing.facing = Guardian.facingToward(body.x - guardian.thing.foot.x, body.z - guardian.thing.foot.z);
   const facing = guardian.thing.facing;
   run(game, 60);
-  check(game.player.energy === 10 && !game.player.dead, "energy " + game.player.energy);
+  check(game.player.energy === Energy.START && !game.player.dead, "energy " + game.player.energy);
   check(guardian.thing.facing === facing, "he turned");
   check(!game.events.some(e => e.type === "watched" && e.watched), "warned");
 });
