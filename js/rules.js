@@ -295,34 +295,43 @@
   // square as high as the start has a way up to the top needing no pile over 5 boulders (Steve: "it should not take
   // more than 5 boulders to get the next step up"), with the climb from the start to the top growing from about 12
   // to 25 steps.
+  // colours: which of Levels.COLOURS the landscape is drawn in: a shuffled mix, never the same twice in a row.
   Levels.LIST = [
-    { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, guards: 0, turnSeconds: 30, tutorial: true },
-    { number: 2, seed: 2131, maxHeight: 20, trees: 0.30, guards: 0, turnSeconds: 30 },
-    { number: 3, seed: 3157, maxHeight: 21, trees: 0.27, guards: 0, turnSeconds: 30 },
-    { number: 4, seed: 4139, maxHeight: 21, trees: 0.26, guards: 0, turnSeconds: 28 },
-    { number: 5, seed: 5106, maxHeight: 22, trees: 0.25, guards: 1, turnSeconds: 30 },
-    { number: 6, seed: 6126, maxHeight: 23, trees: 0.23, guards: 1, turnSeconds: 28 },
-    { number: 7, seed: 7196, maxHeight: 23, trees: 0.22, guards: 1, turnSeconds: 26 },
-    { number: 8, seed: 2112, maxHeight: 24, trees: 0.21, guards: 2, turnSeconds: 28 },
-    { number: 9, seed: 9163, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 26 },
-    { number: 10, seed: 10113, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 25 },
-    { number: 11, seed: 11171, maxHeight: 26, trees: 0.17, guards: 3, turnSeconds: 26 },
-    { number: 12, seed: 12165, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 25 },
-    { number: 13, seed: 1805, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 24 },
-    { number: 14, seed: 14205, maxHeight: 28, trees: 0.15, guards: 3, turnSeconds: 23 },
-    { number: 15, seed: 15148, maxHeight: 28, trees: 0.14, guards: 4, turnSeconds: 24 },
-    { number: 16, seed: 16161, maxHeight: 29, trees: 0.14, guards: 4, turnSeconds: 23 },
-    { number: 17, seed: 17200, maxHeight: 29, trees: 0.13, guards: 4, turnSeconds: 22 },
-    { number: 18, seed: 18201, maxHeight: 30, trees: 0.13, guards: 4, turnSeconds: 21 },
-    { number: 19, seed: 19114, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 22 },
-    { number: 20, seed: 2002, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 21 },
-    { number: 21, seed: 21114, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 20 },
-    { number: 22, seed: 22199, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 19 },
-    { number: 23, seed: 23135, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 19 },
-    { number: 24, seed: 24162, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 18 },
-    { number: 25, seed: 25169, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16 },
+    { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, guards: 0, turnSeconds: 30, colours: "original", tutorial: true },
+    { number: 2, seed: 2131, maxHeight: 20, trees: 0.30, guards: 0, turnSeconds: 30, colours: "glow" },
+    { number: 3, seed: 3157, maxHeight: 21, trees: 0.27, guards: 0, turnSeconds: 30, colours: "coral" },
+    { number: 4, seed: 4139, maxHeight: 21, trees: 0.26, guards: 0, turnSeconds: 28, colours: "glow" },
+    { number: 5, seed: 5106, maxHeight: 22, trees: 0.25, guards: 1, turnSeconds: 30, colours: "original" },
+    { number: 6, seed: 6126, maxHeight: 23, trees: 0.23, guards: 1, turnSeconds: 28, colours: "coral" },
+    { number: 7, seed: 7196, maxHeight: 23, trees: 0.22, guards: 1, turnSeconds: 26, colours: "original" },
+    { number: 8, seed: 2112, maxHeight: 24, trees: 0.21, guards: 2, turnSeconds: 28, colours: "glow" },
+    { number: 9, seed: 9163, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 26, colours: "coral" },
+    { number: 10, seed: 10113, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 25, colours: "original" },
+    { number: 11, seed: 11171, maxHeight: 26, trees: 0.17, guards: 3, turnSeconds: 26, colours: "glow" },
+    { number: 12, seed: 12165, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 25, colours: "original" },
+    { number: 13, seed: 1805, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 24, colours: "coral" },
+    { number: 14, seed: 14205, maxHeight: 28, trees: 0.15, guards: 3, turnSeconds: 23, colours: "original" },
+    { number: 15, seed: 15148, maxHeight: 28, trees: 0.14, guards: 4, turnSeconds: 24, colours: "coral" },
+    { number: 16, seed: 16161, maxHeight: 29, trees: 0.14, guards: 4, turnSeconds: 23, colours: "glow" },
+    { number: 17, seed: 17200, maxHeight: 29, trees: 0.13, guards: 4, turnSeconds: 22, colours: "original" },
+    { number: 18, seed: 18201, maxHeight: 30, trees: 0.13, guards: 4, turnSeconds: 21, colours: "coral" },
+    { number: 19, seed: 19114, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 22, colours: "glow" },
+    { number: 20, seed: 2002, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 21, colours: "original" },
+    { number: 21, seed: 21114, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 20, colours: "glow" },
+    { number: 22, seed: 22199, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 19, colours: "coral" },
+    { number: 23, seed: 23135, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 19, colours: "original" },
+    { number: 24, seed: 24162, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 18, colours: "coral" },
+    { number: 25, seed: 25169, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16, colours: "glow" },
   ];
   Levels.COUNT = Levels.LIST.length;
+
+  // The sets of landscape colours (Steve picked these three from twelve, 2026-12-19): the two colours of the flat
+  // squares, the slopes facing the sun and the ones in shade, and the walls round the edge
+  Levels.COLOURS = {
+    original: { flatLight: 0xe2d65c, flatDark: 0x3a4aa8, slopeLit: 0xb05434, slopeShade: 0x28285c, edgeWall: 0x1e1e3c },
+    coral: { flatLight: 0xffa592, flatDark: 0x43c4bb, slopeLit: 0x2f8f9c, slopeShade: 0x214f6e, edgeWall: 0x153045 },
+    glow: { flatLight: 0x40e6cd, flatDark: 0x4a3399, slopeLit: 0xe0509c, slopeShade: 0x261a52, edgeWall: 0x140d30 },
+  };
 
   // A guard stands at least this many squares from the Guardian and every other guard, and this far from the edge
   Levels.GUARD_APART = 6;

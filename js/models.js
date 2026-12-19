@@ -6,12 +6,7 @@
 
   const Models = {};
 
-  // Our own colours (as in the Roblox game)
-  const FLAT_LIGHT = 0xe2d65c;
-  const FLAT_DARK = 0x3a4aa8;
-  const SLOPE_LIT = 0xb05434;
-  const SLOPE_SHADE = 0x28285c;
-  const EDGE_WALL = 0x1e1e3c;
+  // Our own colours (as in the Roblox game); the landscape's are in rules.js (Levels.COLOURS), a set for each level
   const BASEPLATE = 0x292933;
   const TRUNK = [0x6e4628, 0x5a3820];
   const NEEDLES = [0x288c40, 0x1c6832];
@@ -74,8 +69,9 @@
   // ---------------------------------------------------------------------------
 
   // Builds the landscape mesh: flat checkerboard squares, lit or shaded slopes, walls round the edge, the baseplate.
+  // colourSet = one of Levels.COLOURS.
   // Returns { mesh, faceTiles } where faceTiles[triangle number] = { x, z, flat } (null for the walls).
-  Models.buildLandscape = function (terrain) {
+  Models.buildLandscape = function (terrain, colourSet) {
     const positions = [];
     const colours = [];
     const faceTiles = [];
@@ -89,10 +85,10 @@
           let [a, b, c] = triangle;
           if (normalOf(a, b, c).y < 0) { const swap = b; b = c; c = swap; }
           if (shape.flat) {
-            colour.setHex((x + z) % 2 === 0 ? FLAT_LIGHT : FLAT_DARK);
+            colour.setHex((x + z) % 2 === 0 ? colourSet.flatLight : colourSet.flatDark);
           } else {
             const n = normalOf(a, b, c);
-            colour.setHex(n.x * SUN.x + n.z * SUN.z > 0 ? SLOPE_LIT : SLOPE_SHADE);
+            colour.setHex(n.x * SUN.x + n.z * SUN.z > 0 ? colourSet.slopeLit : colourSet.slopeShade);
           }
           pushTriangle(positions, colours, a, b, c, colour);
           faceTiles.push({ x: x, z: z, flat: shape.flat });
@@ -103,7 +99,7 @@
     // For each step along the edges, the walls that close off the sides, down to the ground
     const corners = terrain.cornerHeights;
     const last = terrain.tileCount + 1;
-    colour.setHex(EDGE_WALL);
+    colour.setHex(colourSet.edgeWall);
     function wall(cx1, cz1, cx2, cz2, outside) {
       const top1 = Geometry.cornerPoint(corners, cx1, cz1);
       const top2 = Geometry.cornerPoint(corners, cx2, cz2);

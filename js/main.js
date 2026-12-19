@@ -363,7 +363,8 @@
     if (hatch) scene.remove(hatch.mesh);
     if (target) scene.remove(target);
 
-    landscape = Models.buildLandscape(game.terrain);
+    const colourSet = Rules.Levels.COLOURS[game.level.colours];
+    landscape = Models.buildLandscape(game.terrain, colourSet);
     scene.add(landscape.mesh);
     scene.add(landscape.plate);
     hatch = Models.buildHatch(game.terrain, game.surfaces);

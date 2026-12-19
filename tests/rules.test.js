@@ -170,6 +170,13 @@ test("the last level is much harder than level 2", function () {
   const hard = Levels.get(Levels.COUNT);
   check(hard.maxHeight > easy.maxHeight && hard.trees < easy.trees && hard.guards >= 5 && hard.turnSeconds < easy.turnSeconds);
 });
+test("every level has its landscape colours: all three sets used, never the same twice in a row", function () {
+  const names = Levels.LIST.map(level => level.colours);
+  check(names.every(name => Levels.COLOURS[name]), "an unknown set of colours");
+  check(names.every((name, i) => i === 0 || name !== names[i - 1]), "two in a row alike");
+  check(Object.keys(Levels.COLOURS).every(name => names.includes(name)), "a set never used");
+  check(names[0] === "original", "level 1 keeps the original colours");
+});
 test("every level has a different seed", function () {
   const seeds = new Set(Levels.LIST.map(l => l.seed));
   check(seeds.size === Levels.COUNT);

@@ -129,3 +129,10 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Found: on 20 of the 25 levels other squares were as high as the top one
 - Built (v12): the top square goes up one step where anything else is as high; every watcher is worth 4; the tutorial's last two steps and its "well done" say to destroy all the watchers and finish on the highest point. Every level can still be won, with at least 8 energy to spare
 - Assumptions: level rows keep their number ("11: 4 watchers"), as several levels have the same count; trees and watchers may stand on different squares on the 20 changed levels
+
+## 18. Other colours for the squares, mixed across the levels (2026-12-19)
+
+- Steve: show me other square colour options (light green and light blue, pastel blue and pastel pink, and others), and we can randomise them across the levels
+- Shown: twelve sets pictured in the game. Steve picked night glow, coral and the original, at random
+- Built (v12): each level is drawn in one of the three, a shuffled mix with no two alike in a row
+- Assumptions: a level keeps its colours every time you play it; level 1 is the original; the sky, trees and watchers are unchanged
