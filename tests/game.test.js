@@ -297,15 +297,19 @@ test("a robot high on a pile of rocks, seen from right below: the reticle on it 
 test("a pile of rocks taller than the eyes: with its ground in sight, a robot can still go on top and be moved into", function () {
   const game = newGame(PLAIN);
   game.player.energy = 30;
-  // A bare flat square with five rocks on it, and eyes a little above its ground, two squares away
-  const tile = game.flatTiles.find(t => !game.isTakenOrTarget(t.x, t.z) && !game.isTakenOrTarget(t.x + 2, t.z));
-  for (let i = 0; i < 5; i++) game.addThing("rock", tile.x, tile.z);
-  const ground = groundOf(game, tile.x, tile.z);
-  eyesAt(game, { x: ground.x + 16, y: ground.y + 5.3, z: ground.z });
-  // The pile hides its own top, but some of the ground shows
-  const top = game.standingPoint(tile.x, tile.z);
-  check(!game.playerCanSee({ x: top.x, y: top.y + 0.3, z: top.z }, {}), "the top should be hidden for this test");
-  check(game.playerSeesGroundOf(tile.x, tile.z), "the ground should be in sight for this test");
+  // A bare flat square with five rocks on it, and eyes a little above its ground, two squares away, from where
+  // the pile hides its own top but some of its ground shows
+  const tile = game.flatTiles.find(function (t) {
+    if (game.isTakenOrTarget(t.x, t.z)) return false;
+    for (let i = 0; i < 5; i++) game.addThing("rock", t.x, t.z);
+    const ground = groundOf(game, t.x, t.z);
+    eyesAt(game, { x: ground.x + 16, y: ground.y + 5.3, z: ground.z });
+    const top = game.standingPoint(t.x, t.z);
+    const fits = !game.playerCanSee({ x: top.x, y: top.y + 0.3, z: top.z }, {}) && game.playerSeesGroundOf(t.x, t.z);
+    if (!fits) for (let i = 0; i < 5; i++) game.takeOffStack(game.topOn(t.x, t.z));
+    return fits;
+  });
+  check(tile, "no square fits this test");
   // A robot on top, by pointing at the top rock or the ground; then move in from the ground
   const made = game.make("robot", { thing: game.topOn(tile.x, tile.z) });
   check(made.ok, made.reason);
@@ -561,6 +565,7 @@ test("while paused nothing moves and every action is refused", function () {
 
 // Clears the Guardian off the target, makes a robot there and moves into it
 function reachTarget(game) {
+  absorbGuards(game);
   const t = game.target;
   for (let i = 0; i < 5; i++) game.drainTop(t.x, t.z);
   game.player.energy = 20;
@@ -569,6 +574,45 @@ function reachTarget(game) {
   check(made.ok, made.reason);
   return game.transfer(game.topOn(t.x, t.z));
 }
+
+// Absorbs every guard (Lookout), wherever he stands
+function absorbGuards(game) {
+  for (const w of game.watchers) {
+    if (w.thing.kind !== "guard") continue;
+    for (let i = 0; i < 4; i++) game.drainTop(w.thing.x, w.thing.z);
+  }
+}
+
+test("on the top square with Lookouts left, it doesn't win yet; absorbing the last one then wins", function () {
+  const game = newGame(10);
+  check(game.watchers.length === 3, "Overseer and two Lookouts");
+  const lookouts = game.watchers.filter(w => w.thing.kind === "guard");
+  for (let i = 0; i < 4; i++) game.drainTop(lookouts[0].thing.x, lookouts[0].thing.z);
+  const t = game.target;
+  for (let i = 0; i < 5; i++) game.drainTop(t.x, t.z);
+  game.player.energy = 20;
+  eyesAt(game, { x: t.top.x + 10, y: t.top.y + 12, z: t.top.z + 10 });
+  check(game.make("robot", { tileX: t.x, tileZ: t.z }).ok, "robot on the top");
+  check(game.transfer(game.topOn(t.x, t.z)).ok, "moved in");
+  check(!game.events.some(e => e.type === "win"), "won too soon");
+  check(game.events.some(e => e.type === "message" && e.text === "Absorb every Lookout to win: 1 left"), "no message");
+  const last = lookouts[1].thing;
+  for (let i = 0; i < 3; i++) game.drainTop(last.x, last.z);
+  check(!game.events.some(e => e.type === "win"), "won with a point left in him");
+  game.drainTop(last.x, last.z);
+  check(game.events.filter(e => e.type === "win").length === 1, "one win once he's gone");
+});
+
+test("the Lookouts stand at a spread of heights, some about halfway up", function () {
+  for (const number of [15, 25]) {
+    const game = newGame(number);
+    const flats = game.flatTiles.map(t => t.height);
+    const lowest = Math.min.apply(null, flats);
+    const shares = game.watchers.filter(w => w.thing.kind === "guard").map(w => (game.shapeOf(w.thing.x, w.thing.z).height - lowest) / (game.target.height - lowest));
+    check(shares.some(s => s < 0.65), "level " + number + ": none lower down: " + shares.map(s => s.toFixed(2)).join(" "));
+    check(shares.some(s => s > 0.65), "level " + number + ": none higher up: " + shares.map(s => s.toFixed(2)).join(" "));
+  }
+});
 
 test("moving into a robot on the target wins: fireworks, then the next level after 8 seconds", function () {
   const game = newGame(PLAIN);

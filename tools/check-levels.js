@@ -15,11 +15,17 @@ if (process.env.SEED) {
   for (const number of process.argv.slice(2).map(Number).filter(Boolean)) Levels.LIST[number - 1].seed = Number(process.env.SEED);
 }
 
+// Trying a change: NO_LEDGES=1 plays the landscapes without the ledges on the hillsides
+if (process.env.NO_LEDGES) require("../js/landscape.js").addLedges = function (heights) { return heights; };
+
+// How far away (in squares) a player can sensibly build: far squares are tiny on a phone (MAX_REACH=12 to change)
+const MAX_REACH = Number(process.env.MAX_REACH || 8);
+
 // How many positions to try before giving up on a level
 const MAX_EXPANSIONS = 4000;
 
-// The tallest tower of rocks worth trying under a new robot
-const MAX_ROCKS = 12;
+// The tallest pile of rocks a route may use under a new robot (Steve: never more than 5 boulders for a step up)
+const MAX_ROCKS = 5;
 
 // A key for a square
 function keyOf(x, z) {
@@ -56,7 +62,16 @@ function restore(game, saved) {
   game.player.eye = Game.eyeOf(game.player.body);
   game.player.energy = saved.energy;
   game.player.drain = null;
+  game.player.dead = false;
   game.nextId = saved.nextId;
+
+  // Each watcher's record points at his thing: point it at the fresh copy, or mark him gone
+  const byId = {};
+  for (const key of Object.keys(game.stacks)) for (const thing of game.stacks[key]) byId[thing.id] = thing;
+  for (const watcher of game.watchers) {
+    if (watcher.thingId === undefined) watcher.thingId = watcher.thing.id;
+    watcher.thing = byId[watcher.thingId] || { id: watcher.thingId, absorbed: true };
+  }
 }
 
 // Absorbs every whole stack whose ground the player can see, again and again, as each one gone may open a new view.
@@ -86,14 +101,21 @@ function harvest(game) {
   return gained;
 }
 
-// True if the player can win from here: the target square empty, its top in sight, and a robot affordable
+// True if the player can win from here: the target square empty, a robot made there and moved into, and every
+// watcher absorbed by then (the ones still left may be in sight from up there)
 function canWinNow(game) {
   const target = game.target;
   if (game.isTaken(target.x, target.z)) return false;
   const tried = snapshot(game);
   const made = game.make("robot", { tileX: target.x, tileZ: target.z });
+  if (made.ok) {
+    game.transfer(game.topOn(target.x, target.z), true);
+    harvest(game);
+  }
+  const won = game.wonLevel;
   restore(game, tried);
-  return made.ok;
+  game.wonLevel = false;
+  return won;
 }
 
 // Tries building a tower of rocks with a robot on top on a square, then moving into it and absorbing what's in sight.
@@ -122,8 +144,11 @@ function tryMove(game, from, x, z, rocks) {
 // The flat squares the player could build on from here: free (or a rock on top) and in sight
 function buildableSquares(game) {
   const squares = [];
+  const body = game.player.body;
   for (const tile of game.flatTiles) {
     if (tile.x === game.target.x && tile.z === game.target.z) continue;
+    const away = Math.sqrt((tile.x - body.x) * (tile.x - body.x) + (tile.z - body.z) * (tile.z - body.z));
+    if (away > MAX_REACH) continue;
     const choices = game.choicesOn(tile.x, tile.z);
     if (!choices.canMake) continue;
     const top = game.standingPoint(tile.x, tile.z);
@@ -203,7 +228,8 @@ function checkLevel(number) {
 }
 
 // Plays a saved route on a fresh level: the moves in order, absorbing all in sight after each, then the robot on the
-// top square. Returns { won, spare } (spare = the least energy left in hand after paying for a tower).
+// top square. Returns { won, spare, farthest } (spare = the least energy left in hand after paying for a tower;
+// farthest = the most squares away from the body that the route ever builds).
 function replayRoute(number, route) {
   const game = new Game({ random: () => 0.5 });
   let won = false;
@@ -211,25 +237,29 @@ function replayRoute(number, route) {
   game.startLevel(number);
   harvest(game);
   let spare = game.player.energy;
+  let farthest = 0;
 
   // For each move: the rocks, the robot, move in, note what's left in hand, then absorb what's now in sight
   for (const move of route) {
+    const body = game.player.body;
+    farthest = Math.max(farthest, Math.sqrt((move.x - body.x) * (move.x - body.x) + (move.z - body.z) * (move.z - body.z)));
     for (let n = 0; n < move.rocks; n++) {
-      if (!game.make("rock", { tileX: move.x, tileZ: move.z }).ok) return { won: false, spare: spare };
+      if (!game.make("rock", { tileX: move.x, tileZ: move.z }).ok) return { won: false, spare: spare, farthest: farthest };
     }
-    if (!game.make("robot", { tileX: move.x, tileZ: move.z }).ok) return { won: false, spare: spare };
+    if (!game.make("robot", { tileX: move.x, tileZ: move.z }).ok) return { won: false, spare: spare, farthest: farthest };
     const robot = game.topOn(move.x, move.z);
-    if (!game.transfer(robot, game.playerSeesRobot(robot)).ok) return { won: false, spare: spare };
+    if (!game.transfer(robot, game.playerSeesRobot(robot)).ok) return { won: false, spare: spare, farthest: farthest };
     spare = Math.min(spare, game.player.energy);
     harvest(game);
   }
 
   // The last step: a robot on the top square, and in
   const target = game.target;
-  if (!game.make("robot", { tileX: target.x, tileZ: target.z }).ok) return { won: false, spare: spare };
+  if (!game.make("robot", { tileX: target.x, tileZ: target.z }).ok) return { won: false, spare: spare, farthest: farthest };
   spare = Math.min(spare, game.player.energy);
   game.transfer(game.topOn(target.x, target.z), true);
-  return { won: won, spare: spare };
+  harvest(game);
+  return { won: won, spare: spare, farthest: farthest };
 }
 
 // Where the safest route found for each level is kept, for tests/levels.test.js to play again quickly
@@ -255,7 +285,7 @@ function main() {
     const topHeight = game.target.height;
     const line = "Level " + number + " (start height " + startHeight + ", top " + topHeight + ", energy in sight at the start " + result.treesInSight + "): ";
     if (result.won) {
-      console.log(line + "WON in " + result.steps + " moves; safest route leaves " + result.lowest + " energy spare at its tightest (" + seconds + "s)");
+      console.log(line + "WON in " + result.steps + " moves; safest route leaves " + result.lowest + " energy spare at its tightest; tallest pile " + Math.max.apply(null, result.path.map(function (m) { return m.rocks; }).concat([0])) + " rocks (" + seconds + "s)");
       routes[number] = result.path.map(function (move) { return { x: move.x, z: move.z, rocks: move.rocks }; });
     } else {
       console.log(line + "STUCK; best eye height " + result.bestEye.toFixed(1) + " after " + result.path.length + " moves (" + result.expansions + " tried, " + seconds + "s)");
@@ -274,4 +304,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { checkLevel: checkLevel, replayRoute: replayRoute, ROUTES_FILE: ROUTES_FILE };
+module.exports = { checkLevel: checkLevel, replayRoute: replayRoute, ROUTES_FILE: ROUTES_FILE, MAX_REACH: MAX_REACH, MAX_ROCKS: MAX_ROCKS };

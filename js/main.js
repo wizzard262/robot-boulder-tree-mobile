@@ -442,6 +442,9 @@
       case "sound":
         Sound.play(event.name);
         break;
+      case "message":
+        showMessage(event.text);
+        break;
       case "win":
         fireworks.launch(event.at, event.middle, event.radius);
         showBanner("TARGET REACHED!", WIN, WIN_TIME);

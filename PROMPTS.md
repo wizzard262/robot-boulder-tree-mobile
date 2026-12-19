@@ -88,3 +88,19 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: when a square is in sight but only a few pixels high at that angle, make the aim more forgiving: a few pixels above or below, the intent is still clear, so treat the target area as larger
 - Built (v10): making needs the top in sight or some of the square's ground; moving into a robot also works when its square's ground is in sight. The reticle looks up to 12 pixels above and below (6 to the sides) when its middle is on a slope, the sky or an edge wall, and takes the nearest flat square or thing
 - Assumptions: the rule covers rocks and trees too, not only robots; the forgiving aim never moves off a flat square or thing already under the middle; the same for the mouse on a computer screen; only the phone version
+
+## 12. Level 15: nowhere to go; ledges and steps up (2026-12-18)
+
+- Steve: got to level 15, but after many plays it seems impossible: a few trees, but can't get high enough to get out of the start valley
+- Found: the checker's route for level 15 built on squares up to 16 away, far too small to hit on a phone. Allowed only 8 squares away, it left 2 energy spare; level 21 left 1
+- Steve: it wasn't the energy: I'd get high and then there was nowhere to go (only lower squares in sight). Even tall mountains need a couple of squares halfway to step up on. You shouldn't have to build massive towers of boulders: a set of steps up, not too many. It should not take more than 5 boulders to get the next step up; distance is not so big a deal. Is this going to make it too easy? Then: push it when ready
+- Found: on most levels some squares had no way up without a pile of 6 or more boulders; on levels 12 and 19 the top itself needed one from almost everywhere
+- Built (v11): ledges on long hillsides (a flat square within 2 of every square); `tools/step-check.js` checks every square as high as the start has a way to the top in steps of at most 5 boulders; new landscapes for every level but 1, 8, 13 and 20, picked so they pass, the climb growing from about 12 to 25 steps; the checker never uses piles over 5 boulders and builds within 8 squares; the tests check all of it
+- Assumptions: low pits below the start don't count (a climbing player wouldn't go down into them); a step may build up to 10 squares away; levels already played get new landscapes too, as the old ones broke the rule
+
+## 13. Absorb every watcher; Lookouts lower down (2026-12-19)
+
+- Steve: make it so you have to absorb all the guards and the Guardian (Overseer and Lookouts on screen)
+- Steve: put some lower, some half the height up
+- Built (v11): the top square only wins once every watcher is gone ("Absorb every Lookout to win: N left"); absorbing the last one while on the top wins. Lookouts stand at a spread of heights (about half, 0.8, 0.55, 0.7, 0.45 and 0.85 of the way up). Level 25 has a new landscape (its start became a dead end). All levels checked again: every one can be won, with at least 8 energy to spare
+- Assumptions: "some lower" means a mix, the first Lookout about halfway up; the tutorial (no Lookouts) is unchanged

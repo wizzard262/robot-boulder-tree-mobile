@@ -8,7 +8,7 @@
 - Our own game in the style of the C64 classic *The Sentinel*: climb a tiled landscape by absorbing energy without being seen by the watchers. Own name, look and levels; mechanics only
 - After every prompt about the game, add a short summary of it to [PROMPTS.md](PROMPTS.md) (spelling fixed), with any assumptions made
 - Phone check: `node tools/phone-shot.js <number>` (visible browser pretending to be a phone held sideways, 844x390 with touch; sends real touch events: drag, hold ABSORB, MAKE menu, level picker, pause, held upright, and a computer without touch; prints OK/WRONG lines; `--close` to shut it and exit with an error if anything is wrong)
-- Level check: `node tools/check-levels.js [numbers] [--save]` plays each level with the real rules but no watchers looking, and prints whether it can be won and the least energy left in hand on the safest route (`SHOW_PATH=1` prints the moves; `START_ENERGY=15` tries another start). Slow: a few seconds to two minutes a level
+- Level check: `node tools/check-levels.js [numbers] [--save]` plays each level with the real rules but no watchers looking, and prints whether it can be won and the least energy left in hand on the safest route, building no more than 8 squares away (`MAX_REACH=12` to change) (`SHOW_PATH=1` prints the moves; `START_ENERGY=15` tries another start). Slow: a few seconds to two minutes a level
 - After each change, save numbered screenshots in `screenshots/` with `node tools/shot.js <number>` (visible browser; borrows Playwright from `..\harrier-carrier-playwright-tests`; plays a few moves, prints page errors; the window stays open, add `--close` to shut it)
 - The moving-into-a-robot sound (`sounds/beam.wav`, v6) is a sparkling sci-fi shimmer made by `python tools/make-beam.py` (numpy); the other sounds are still the Roblox game's
 - The harriercarrier.com home page pictures (one half each for the Roblox and browser games, shown side by side with a comic zigzag between them): `node tools/make-banner.js` saves them in `screenshots/banner/` (1272x900 PNG); the website keeps webp copies (1272 and 764 wide) in `assets/robot_boulder_tree_*_half*.webp`
@@ -18,7 +18,7 @@
 
 - `node tests/rules.test.js` (energy, stacking, watchers' rules, the 25 levels getting harder, the tutorial's steps, pause clock, saved progress, shapes)
 - `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its guards)
-- `node tests/levels.test.js` (every level can be won with at least 5 energy to spare: plays again the route `tools/check-levels.js` found, kept in `tests/fixtures/level-routes.json`; after changing a level, the landscape or the rules, run `node tools/check-levels.js <numbers> --save`)
+- `node tests/levels.test.js` (every level can be won with at least 5 energy to spare, never building more than 8 squares away or on more than 5 boulders, and no square as high as the start is a dead end (`tools/step-check.js`): plays again the route `tools/check-levels.js` found, kept in `tests/fixtures/level-routes.json`; after changing a level, the landscape or the rules, run `node tools/check-levels.js <numbers> --save`)
 - `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the phone's view and pinch zoom)
 - `node tests/aim.test.js` (a moved aim or a still one; the forgiving aim)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
@@ -60,11 +60,22 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - The level picker lists each level as "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS" (`Levels.listing`); the tutorial adds "(TUTORIAL)"
 - Every level starts with **15 energy** (was 10): with 10, level 10 left 1 energy spare on its safest route and level 21 none, so one look from a watcher ended them
 - Level 16 has a new seed (1963; 1948 couldn't be won at all)
+- v11: **ledges** and **new landscapes** (Steve got high on level 15 and had nowhere to go: only lower squares in sight). See "Ledges and steps up" below
 
 ## Building on tall piles and a forgiving aim (v10, 2026-12-18, phone version only)
 
 - Making something needs the top it would stand on in sight **or some of the square's ground** (`playerSeesGroundOf`): a pile of rocks taller than the eyes hides its own top, and that used to say "can't see". Moving into a robot works the same way: pointed at, any part of it in sight, or its square's ground in sight
 - **Forgiving aim** (`Aim.forgivingHit` in `js/aim.js`): when the reticle's middle lands on a slope, the sky or an edge wall, the screen tries spots up to 12 px above and below (and 6 px to each side), 3 px apart, nearest first, and takes the first flat square or thing. A far square seen edge-on is only a few pixels high. The lit-up square shows what was picked
+
+## Ledges and steps up (v11, 2026-12-18, phone version only)
+
+- **Ledges** (`Landscape.addLedges`, called by `Landscape.forLevel`, which the game uses instead of `generate`): every tile with no flat square within 2 squares has its corners lifted to its highest one, then cliffs are smoothed as usual. `generate` itself still matches the Roblox game
+- **Steps up** (Steve: "it should not take more than 5 boulders to get the next step up"; distance matters less): `node tools/step-check.js [numbers]` checks that from the start square, and every flat square as high as it, there's a way to the top where each step needs a pile of at most 5 boulders on a square within 10 that you can see. Going down or across on the way is fine. Low pits below the start are allowed. `node tools/step-check.js find <level> <first seed> <how many>` lists seeds that pass
+- Only levels 1, 8, 13 and 20 kept their seeds; the rest were picked with `find`, the climb from start to top growing from about 12 to 25 steps (so the Roblox seeds are gone from this version)
+- `tools/check-levels.js` now also never uses a pile over 5 boulders (`MAX_ROCKS`); `NO_LEDGES=1` tries the landscapes without ledges
+- **Winning needs every watcher absorbed** (Steve): moving onto the top square wins only once the Overseer and every Lookout are gone (`Game.winIfDone`); with some left it says "Absorb every Lookout to win: N left", and absorbing the last one while on the top square wins. The checker and the level test play to that rule
+- **Lookouts at a spread of heights** (Steve: "put some lower, some half the height up"): `Levels.spreadGuardSquares` puts each in turn on the free square nearest a share of the height from the lowest flat square to the top (`Levels.GUARD_HEIGHTS`: 0.5, 0.8, 0.55, 0.7, 0.45, 0.85), still spread 6 apart and away from the edge and the Overseer. `Levels.guardSquares` (the highest squares, the Roblox way) is kept for the Roblox test
+- Level 25's seed became 25169 when the Lookouts moved (its start square had become a dead end)
 
 ## How it differs from the Roblox version
 

@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 10,
+    NUMBER: 11,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -297,35 +297,37 @@
   // (he never turns or drains), with steps shown on the screen. After it, each level is as high or higher,
   // has as few or fewer trees, as many or more guards, and watchers that turn as often or more often.
   // maxHeight: the tallest hill; trees: the share of flat squares with a tree; turnSeconds: how long each
-  // watcher faces one way before turning. Levels 2, 3, 5, 6, 8, 9 and 11 use the Roblox game's seeds; the
-  // other seeds were picked so the climb from the start square to the top grows from about 12 to 25 steps.
-  // Level 16's seed was 1948 until 2026-12-18, when tools/check-levels.js found it couldn't be won.
+  // watcher faces one way before turning. Since 2026-12-18 (v11) every landscape gets ledges on its hillsides, and
+  // only levels 1, 8, 13 and 20 keep their old seeds: the others were picked by tools/step-check.js so every flat
+  // square as high as the start has a way up to the top needing no pile over 5 boulders (Steve: "it should not take
+  // more than 5 boulders to get the next step up"), with the climb from the start to the top growing from about 12
+  // to 25 steps.
   Levels.LIST = [
     { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, guards: 0, turnSeconds: 30, tutorial: true },
-    { number: 2, seed: 2026, maxHeight: 20, trees: 0.30, guards: 0, turnSeconds: 30 },
-    { number: 3, seed: 1066, maxHeight: 21, trees: 0.27, guards: 0, turnSeconds: 30 },
-    { number: 4, seed: 1589, maxHeight: 21, trees: 0.26, guards: 0, turnSeconds: 28 },
-    { number: 5, seed: 1815, maxHeight: 22, trees: 0.25, guards: 1, turnSeconds: 30 },
-    { number: 6, seed: 1969, maxHeight: 23, trees: 0.23, guards: 1, turnSeconds: 28 },
-    { number: 7, seed: 1667, maxHeight: 23, trees: 0.22, guards: 1, turnSeconds: 26 },
+    { number: 2, seed: 2131, maxHeight: 20, trees: 0.30, guards: 0, turnSeconds: 30 },
+    { number: 3, seed: 3157, maxHeight: 21, trees: 0.27, guards: 0, turnSeconds: 30 },
+    { number: 4, seed: 4139, maxHeight: 21, trees: 0.26, guards: 0, turnSeconds: 28 },
+    { number: 5, seed: 5106, maxHeight: 22, trees: 0.25, guards: 1, turnSeconds: 30 },
+    { number: 6, seed: 6126, maxHeight: 23, trees: 0.23, guards: 1, turnSeconds: 28 },
+    { number: 7, seed: 7196, maxHeight: 23, trees: 0.22, guards: 1, turnSeconds: 26 },
     { number: 8, seed: 2112, maxHeight: 24, trees: 0.21, guards: 2, turnSeconds: 28 },
-    { number: 9, seed: 8086, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 26 },
-    { number: 10, seed: 1779, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 25 },
-    { number: 11, seed: 6502, maxHeight: 26, trees: 0.17, guards: 3, turnSeconds: 26 },
-    { number: 12, seed: 1984, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 25 },
+    { number: 9, seed: 9163, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 26 },
+    { number: 10, seed: 10113, maxHeight: 25, trees: 0.19, guards: 2, turnSeconds: 25 },
+    { number: 11, seed: 11171, maxHeight: 26, trees: 0.17, guards: 3, turnSeconds: 26 },
+    { number: 12, seed: 12165, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 25 },
     { number: 13, seed: 1805, maxHeight: 27, trees: 0.15, guards: 3, turnSeconds: 24 },
-    { number: 14, seed: 1851, maxHeight: 28, trees: 0.15, guards: 3, turnSeconds: 23 },
-    { number: 15, seed: 1915, maxHeight: 28, trees: 0.14, guards: 4, turnSeconds: 24 },
-    { number: 16, seed: 1963, maxHeight: 29, trees: 0.14, guards: 4, turnSeconds: 23 },
-    { number: 17, seed: 1961, maxHeight: 29, trees: 0.13, guards: 4, turnSeconds: 22 },
-    { number: 18, seed: 1980, maxHeight: 30, trees: 0.13, guards: 4, turnSeconds: 21 },
-    { number: 19, seed: 1989, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 22 },
+    { number: 14, seed: 14205, maxHeight: 28, trees: 0.15, guards: 3, turnSeconds: 23 },
+    { number: 15, seed: 15148, maxHeight: 28, trees: 0.14, guards: 4, turnSeconds: 24 },
+    { number: 16, seed: 16161, maxHeight: 29, trees: 0.14, guards: 4, turnSeconds: 23 },
+    { number: 17, seed: 17200, maxHeight: 29, trees: 0.13, guards: 4, turnSeconds: 22 },
+    { number: 18, seed: 18201, maxHeight: 30, trees: 0.13, guards: 4, turnSeconds: 21 },
+    { number: 19, seed: 19114, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 22 },
     { number: 20, seed: 2002, maxHeight: 30, trees: 0.12, guards: 5, turnSeconds: 21 },
-    { number: 21, seed: 2015, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 20 },
-    { number: 22, seed: 3001, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 19 },
-    { number: 23, seed: 4006, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 19 },
-    { number: 24, seed: 7779, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 18 },
-    { number: 25, seed: 9999, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16 },
+    { number: 21, seed: 21114, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 20 },
+    { number: 22, seed: 22199, maxHeight: 31, trees: 0.11, guards: 5, turnSeconds: 19 },
+    { number: 23, seed: 23135, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 19 },
+    { number: 24, seed: 24162, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 18 },
+    { number: 25, seed: 25169, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16 },
   ];
   Levels.COUNT = Levels.LIST.length;
 
@@ -351,7 +353,46 @@
     return Math.max(Math.abs(ax - bx), Math.abs(az - bz));
   }
 
-  // Picks the guards' squares: the highest flat squares, spread out, away from the Guardian and the edge
+  // How high each Lookout (guard) stands, in turn, as a share of the way from the lowest flat square to the top:
+  // some about halfway up, some higher (Steve, 2026-12-18: "put some lower, some are half the height up")
+  Levels.GUARD_HEIGHTS = [0.5, 0.8, 0.55, 0.7, 0.45, 0.85];
+
+  // True if a square is fine for a guard: not the top, away from the edge, the Guardian and the guards picked so far
+  function fitsGuard(tile, tileCount, targetX, targetZ, picked) {
+    const isTarget = tile.x === targetX && tile.z === targetZ;
+    const nearEdge = Scenery.isNearEdge(tile, tileCount, Levels.GUARD_EDGE_MARGIN);
+    const farFromGuardian = squaresApart(tile.x, tile.z, targetX, targetZ) >= Levels.GUARD_APART;
+    const farFromOthers = picked.every(function (other) {
+      return squaresApart(tile.x, tile.z, other.x, other.z) >= Levels.GUARD_APART;
+    });
+    return !isTarget && !nearEdge && farFromGuardian && farFromOthers;
+  }
+
+  // The phone version's guards' squares: each guard in turn on the free square nearest his share of the height
+  // (GUARD_HEIGHTS), spread out, away from the Guardian and the edge. topHeight = the top square's height
+  Levels.spreadGuardSquares = function (flatTiles, tileCount, targetX, targetZ, count, topHeight) {
+    const lowest = flatTiles.reduce(function (low, tile) { return Math.min(low, tile.height); }, topHeight);
+    const picked = [];
+
+    // For each guard: the wanted height, then the fitting square nearest it (nearest the corner if as near)
+    for (let n = 0; n < count; n++) {
+      const share = Levels.GUARD_HEIGHTS[n % Levels.GUARD_HEIGHTS.length];
+      const wanted = lowest + share * (topHeight - lowest);
+      let best = null;
+      for (const tile of flatTiles) {
+        if (!fitsGuard(tile, tileCount, targetX, targetZ, picked)) continue;
+        const off = Math.abs(tile.height - wanted);
+        const better = best === null || off < best.off || (off === best.off && (tile.x < best.tile.x || (tile.x === best.tile.x && tile.z < best.tile.z)));
+        if (better) best = { tile: tile, off: off };
+      }
+      if (best === null) break;
+      picked.push(best.tile);
+    }
+    return picked;
+  };
+
+  // Picks the guards' squares the Roblox game's way: the highest flat squares, spread out, away from the Guardian and
+  // the edge (kept so the tests can check the Roblox levels; the phone version uses spreadGuardSquares)
   Levels.guardSquares = function (flatTiles, tileCount, targetX, targetZ, count) {
     // Highest first; as high as each other, nearest the corner first
     const order = flatTiles.slice().sort(function (a, b) {
@@ -436,6 +477,7 @@
     },
     {
       done: "won",
+      // On later levels the Lookouts must be absorbed too before the top square wins (the tutorial has none)
       mouse: "Make a robot on his square and move into it to finish",
       touch: "Tap ROBOT on his square, then TRANSFER into it to finish",
     },

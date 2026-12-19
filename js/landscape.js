@@ -222,6 +222,56 @@
     return heights;
   };
 
+  // Ledges (phone version, 2026-12-18; Steve: "even tall mountains need a couple of squares half way to step up
+  // on"): every square must have a flat square within this many squares of it (counting diagonals as one)
+  Landscape.LEDGE_GAP = 2;
+
+  // True if tile x, z (counting tiles from 1) is flat
+  function isFlatTile(heights, x, z) {
+    const h = heights[x][z];
+    return heights[x + 1][z] === h && heights[x][z + 1] === h && heights[x + 1][z + 1] === h;
+  }
+
+  // True if some flat tile lies within gap tiles of tile x, z (itself included)
+  function hasFlatNear(heights, tileCount, x, z, gap) {
+    for (let nx = Math.max(1, x - gap); nx <= Math.min(tileCount, x + gap); nx++) {
+      for (let nz = Math.max(1, z - gap); nz <= Math.min(tileCount, z + gap); nz++) {
+        if (isFlatTile(heights, nx, nz)) return true;
+      }
+    }
+    return false;
+  }
+
+  // Adds ledges: for each tile, row by row, with no flat tile near it, its corners are all lifted to its highest
+  // corner, so it becomes a flat ledge on the hillside; then any cliff that made is smoothed out as usual.
+  // size = corners along each side (as for generate). Changes heights in place and returns it.
+  Landscape.addLedges = function (heights, size, gap) {
+    const tileCount = size - 1;
+    const reach = gap === undefined ? Landscape.LEDGE_GAP : gap;
+
+    // For each tile in turn: leave it if a flat tile is near, otherwise lift its corners to its highest one
+    for (let x = 1; x <= tileCount; x++) {
+      for (let z = 1; z <= tileCount; z++) {
+        if (hasFlatNear(heights, tileCount, x, z, reach)) continue;
+        const highest = Math.max(heights[x][z], heights[x + 1][z], heights[x][z + 1], heights[x + 1][z + 1]);
+        heights[x][z] = highest;
+        heights[x + 1][z] = highest;
+        heights[x][z + 1] = highest;
+        heights[x + 1][z + 1] = highest;
+      }
+    }
+
+    // Lifting corners can make a cliff next to a ledge: smooth those out
+    limitSteepness(heights, size);
+    return heights;
+  };
+
+  // The phone version's landscape for a level: the Roblox game's landscape, plus ledges to step up on
+  Landscape.forLevel = function (size, maxHeight, seed) {
+    const heights = Landscape.generate(size, maxHeight, seed);
+    return Landscape.addLedges(heights, size);
+  };
+
   // The four corners of a tile, as steps across from the tile's own corner
   const NEAR_LEFT = { dx: 0, dz: 0 };
   const NEAR_RIGHT = { dx: 1, dz: 0 };

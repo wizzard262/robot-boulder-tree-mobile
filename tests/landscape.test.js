@@ -103,10 +103,38 @@ ROBLOX_LEVELS.forEach(function (level) {
   });
 });
 
+// Ledges: the phone version adds flat squares on long hillsides, without making cliffs
+test("ledges add flat squares on hillsides, leave no cliff, and leave the Roblox landscape itself alone", function () {
+  for (const level of Levels.LIST) {
+    const plain = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
+    const plainFlats = Landscape.flatTiles(plain, SIZE, 0, 0).length;
+    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed);
+    const flats = Landscape.flatTiles(corners, SIZE, 0, 0).length;
+    check(flats >= plainFlats, "level " + level.number + ": fewer flat squares");
+    for (let x = 1; x <= SIZE; x++) for (let z = 1; z <= SIZE; z++) {
+      check(Math.abs(corners[x][z] - corners[x + 1][z]) <= 3 && Math.abs(corners[x][z] - corners[x][z + 1]) <= 3, "cliff on level " + level.number);
+    }
+    const again = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
+    check(JSON.stringify(again) === JSON.stringify(plain), "generate changed");
+  }
+});
+
+test("a long even slope gets a ledge within 2 squares of every square", function () {
+  // A slope rising 1 step per corner along x: no flat square at all before
+  const corners = [];
+  for (let x = 1; x <= 13; x++) { corners[x] = []; for (let z = 1; z <= 13; z++) corners[x][z] = x; }
+  check(Landscape.flatTiles(corners, 12, 0, 0).length === 0, "flat before");
+  Landscape.addLedges(corners, 13);
+  const flats = Landscape.flatTiles(corners, 12, 0, 0);
+  for (let x = 1; x <= 12; x++) for (let z = 1; z <= 12; z++) {
+    check(flats.some(t => Math.abs(t.x - x) <= 2 && Math.abs(t.z - z) <= 2), "no ledge near " + x + "," + z);
+  }
+});
+
 // Every level of this version builds properly
 Levels.LIST.forEach(function (level) {
   test("level " + level.number + " has room for all its guards", function () {
-    const corners = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
+    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed);
     const top = Landscape.findTopTile(corners, SIZE);
     const candidates = Landscape.flatTiles(corners, SIZE, top.x, top.z);
     const guards = Levels.guardSquares(candidates, SIZE, top.x, top.z, level.guards);

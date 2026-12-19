@@ -397,6 +397,9 @@
     top.absorbed = true;
     this.emit("remove", { thing: top, fade: becomes === null });
     if (becomes !== null) this.addThing(becomes, x, z, top.facing);
+
+    // The last watcher gone, with the player already on the top square: that wins
+    if (Guardian.isWatcher(top.kind)) this.winIfDone();
     return true;
   };
 
@@ -547,14 +550,38 @@
     this.enterBody(robot, lookBackAt);
     this.emit("sound", { name: "beam" });
 
-    // A robot on the target square: the player has reached the top
-    if (robot.x === this.target.x && robot.z === this.target.z) this.win();
+    // A robot on the target square: the player has reached the top, which wins once every watcher is absorbed
+    if (this.isOnTarget()) {
+      const left = this.watchersLeft();
+      if (left > 0) this.emit("message", { text: "Absorb every Lookout to win: " + left + " left" });
+      this.winIfDone();
+    }
     return YES;
   };
 
   // ---------------------------------------------------------------------------
   // Winning and losing
   // ---------------------------------------------------------------------------
+
+  // True if the player's robot stands on the top square
+  Game.prototype.isOnTarget = function () {
+    const body = this.player.body;
+    return !!body && body.x === this.target.x && body.z === this.target.z;
+  };
+
+  // How many watchers (the Guardian and the guards) are still there
+  Game.prototype.watchersLeft = function () {
+    return this.watchers.filter(function (watcher) { return !isGone(watcher); }).length;
+  };
+
+  // Wins the level if the player is on the top square and every watcher has been absorbed (Steve, 2026-12-18:
+  // "you have to absorb all guards and guardians"); only once per level
+  Game.prototype.winIfDone = function () {
+    if (this.wonLevel || this.player.dead) return;
+    if (!this.isOnTarget() || this.watchersLeft() > 0) return;
+    this.wonLevel = true;
+    this.win();
+  };
 
   // The player reached the target: fireworks and a quick power-up tune, then the next level (or the end of the game after the last)
   Game.prototype.win = function () {
@@ -810,7 +837,7 @@
     this.setPaused(false);
 
     // The landscape: heights on the tile corners (one more corner than tiles along each side)
-    const cornerHeights = Landscape.generate(size + 1, level.maxHeight, level.seed);
+    const cornerHeights = Landscape.forLevel(size + 1, level.maxHeight, level.seed);
     this.terrain = Geometry.makeTerrain(cornerHeights, size);
     this.flatTiles = Landscape.flatTiles(cornerHeights, size, 0, 0);
     this.stacks = {};
@@ -824,7 +851,8 @@
     this.middle = Geometry.cornerPoint(cornerHeights, middleCorner, middleCorner);
     this.horizonRadius = size * Geometry.TILE_SIZE * HORIZON_DISTANCE;
 
-    // A fresh player, not yet in a body
+    // A fresh player, not yet in a body, and not yet won
+    this.wonLevel = false;
     this.player = { energy: Energy.START, dead: false, watched: false, watchedBy: null, body: null, eye: null, drain: null };
 
     // The screen clears away the last level and draws this landscape
@@ -832,7 +860,7 @@
 
     // The guards' squares: high, spread out, away from the Guardian
     const candidates = Landscape.flatTiles(cornerHeights, size, top.x, top.z);
-    const guardSquares = Levels.guardSquares(candidates, size, top.x, top.z, level.guards);
+    const guardSquares = Levels.spreadGuardSquares(candidates, size, top.x, top.z, level.guards, top.height);
 
     // Trees on a share of the other flat squares, the same way every time for this level
     const freeTiles = candidates.filter(function (tile) {
