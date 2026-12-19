@@ -131,6 +131,30 @@ test("a long even slope gets a ledge within 2 squares of every square", function
   }
 });
 
+// The top square is the only highest place (Steve): the watcher on it stands above everything else
+test("on every level nowhere else is as high as the top square, sloping squares included", function () {
+  for (const level of Levels.LIST) {
+    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed);
+    const top = Landscape.findTopTile(corners, SIZE);
+    for (let x = 1; x <= SIZE + 1; x++) for (let z = 1; z <= SIZE + 1; z++) {
+      const ownCorner = (x === top.x || x === top.x + 1) && (z === top.z || z === top.z + 1);
+      check(ownCorner || corners[x][z] < top.height, "level " + level.number + ": " + x + "," + z + " is as high as the top");
+    }
+  }
+});
+
+test("raising the top leaves a landscape alone when its top is already the only highest place", function () {
+  // Flat ground with one raised square in the middle, then a second one just as high
+  const flatWithHill = function (hills) {
+    const corners = [];
+    for (let x = 1; x <= 9; x++) { corners[x] = []; for (let z = 1; z <= 9; z++) corners[x][z] = 0; }
+    for (const at of hills) for (const dx of [0, 1]) for (const dz of [0, 1]) corners[at + dx][at + dz] = 2;
+    return corners;
+  };
+  check(Landscape.findTopTile(Landscape.raiseTop(flatWithHill([2]), 9), 8).height === 2, "one hill: unchanged");
+  check(Landscape.findTopTile(Landscape.raiseTop(flatWithHill([2, 6]), 9), 8).height === 3, "two hills: the top goes up one");
+});
+
 // Every level of this version builds properly
 Levels.LIST.forEach(function (level) {
   test("level " + level.number + " has room for all its guards", function () {

@@ -140,7 +140,7 @@ const { chromium } = require(path.join(__dirname, "..", "..", "harrier-carrier-p
     const g = Play.game;
     g.startLevel(1);
     const t = g.target;
-    for (let i = 0; i < 5; i++) g.drainTop(t.x, t.z);
+    for (let i = 0; i < 4; i++) g.drainTop(t.x, t.z);
     g.player.energy = 20;
     g.player.eye = { x: t.top.x + 20, y: t.top.y + 12, z: t.top.z + 20 };
     const made = g.make("robot", { tileX: t.x, tileZ: t.z });

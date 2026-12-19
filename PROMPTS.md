@@ -122,3 +122,10 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: call the Overseer and the Lookouts one thing; what should it be? Offered Watchers, Overseers, Lookouts or Wardens; he picked Watchers
 - Built (v12): every one is a watcher on screen: level rows ("11: 4 watchers"), the level banner ("LEVEL 11 OF 25: 4 WATCHERS"), the warning ("A WATCHER SEES YOU!"), the start card, the tutorial and the messages
 - Assumptions: the count includes the one on the top square; the code keeps `guardian` and `guard`; how they look and behave is unchanged
+
+## 17. All watchers worth 4, one highest square, the tutorial says how to win (2026-12-19)
+
+- Steve: the level select text can be just 1/2/3 watchers; in the tutorial, mention we must destroy all the watchers (make them all worth 4, not 5 points) and finish on the level's highest point; make sure on each level that no other square is as high as the watcher's top square
+- Found: on 20 of the 25 levels other squares were as high as the top one
+- Built (v12): the top square goes up one step where anything else is as high; every watcher is worth 4; the tutorial's last two steps and its "well done" say to destroy all the watchers and finish on the highest point. Every level can still be won, with at least 8 energy to spare
+- Assumptions: level rows keep their number ("11: 4 watchers"), as several levels have the same count; trees and watchers may stand on different squares on the 20 changed levels

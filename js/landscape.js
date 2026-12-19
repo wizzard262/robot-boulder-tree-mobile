@@ -266,10 +266,48 @@
     return heights;
   };
 
-  // The phone version's landscape for a level: the Roblox game's landscape, plus ledges to step up on
+  // True if corner point x, z is one of the four corners of this tile
+  function isCornerOf(tile, x, z) {
+    const acrossFits = x === tile.x || x === tile.x + 1;
+    const alongFits = z === tile.z || z === tile.z + 1;
+    return acrossFits && alongFits;
+  }
+
+  // True if any point of the landscape, apart from the top tile's own corners, is as high as the top tile
+  function topHasEqual(heights, size, top) {
+    for (let x = 1; x <= size; x++) {
+      for (let z = 1; z <= size; z++) {
+        if (!isCornerOf(top, x, z) && heights[x][z] >= top.height) return true;
+      }
+    }
+    return false;
+  }
+
+  // Makes the top square the only highest place (Steve, 2026-12-19: no other square may be as high as the watcher's
+  // top square): if anywhere else is as high, the top square goes up one step. Changes heights in place, returns it.
+  Landscape.raiseTop = function (heights, size) {
+    // The square the target goes on, and whether anything else is as high
+    const top = Landscape.findTopTile(heights, size - 1);
+    if (!topHasEqual(heights, size, top)) return heights;
+
+    // Lift its four corners one step above everything else
+    const raised = top.height + 1;
+    heights[top.x][top.z] = raised;
+    heights[top.x + 1][top.z] = raised;
+    heights[top.x][top.z + 1] = raised;
+    heights[top.x + 1][top.z + 1] = raised;
+
+    // A neighbour may now be too far below it: smooth that out
+    limitSteepness(heights, size);
+    return heights;
+  };
+
+  // The phone version's landscape for a level: the Roblox game's landscape, plus ledges to step up on, with the top
+  // square higher than everywhere else
   Landscape.forLevel = function (size, maxHeight, seed) {
     const heights = Landscape.generate(size, maxHeight, seed);
-    return Landscape.addLedges(heights, size);
+    Landscape.addLedges(heights, size);
+    return Landscape.raiseTop(heights, size);
   };
 
   // The four corners of a tile, as steps across from the tile's own corner

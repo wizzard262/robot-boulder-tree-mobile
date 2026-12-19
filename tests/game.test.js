@@ -470,13 +470,13 @@ test("with nothing to drain, a watcher turns an eighth of a circle after 30 seco
   check(game.events.some(e => e.type === "sound" && e.name === "grind"), "the grind");
 });
 
-test("absorbing the Guardian takes 5 points; then he stops watching and his hatching goes", function () {
+test("absorbing the Guardian takes 4 points; then he stops watching and his hatching goes", function () {
   const game = newGame(PLAIN);
   run(game, 0.5);
   const t = game.target;
-  for (let i = 0; i < 4; i++) check(game.drainTop(t.x, t.z), "point " + i);
-  check(game.topOn(t.x, t.z).kind === "guardian", "still there after 4");
-  check(game.drainTop(t.x, t.z) && !game.isTaken(t.x, t.z), "gone after 5");
+  for (let i = 0; i < 3; i++) check(game.drainTop(t.x, t.z), "point " + i);
+  check(game.topOn(t.x, t.z).kind === "guardian", "still there after 3");
+  check(game.drainTop(t.x, t.z) && !game.isTaken(t.x, t.z), "gone after 4");
   run(game, 0.2);
   check(game.surfaces.every(s => !s.seenBy.has(1)), "his hatching should go");
 });
@@ -528,6 +528,8 @@ test("the Guardian drains a robot whose head he can see over a hill, though its 
   }
   check(found, "no such square");
   game.addThing("robot", found.x, found.z);
+  // The trees made from the points he takes stay out of it: one landing between them would hide the robot from him
+  game.plantTreeSomewhere = () => true;
   run(game, 6.5);
   check(game.kindsOn(found.x, found.z).join(",") === "tree", "left " + game.kindsOn(found.x, found.z).join(","));
 });
@@ -567,7 +569,7 @@ test("while paused nothing moves and every action is refused", function () {
 function reachTarget(game) {
   absorbGuards(game);
   const t = game.target;
-  for (let i = 0; i < 5; i++) game.drainTop(t.x, t.z);
+  for (let i = 0; i < 4; i++) game.drainTop(t.x, t.z);
   game.player.energy = 20;
   eyesAt(game, { x: t.top.x + 10, y: t.top.y + 12, z: t.top.z + 10 });
   const made = game.make("robot", { tileX: t.x, tileZ: t.z });
@@ -589,7 +591,7 @@ test("on the top square with watchers left, it doesn't win yet; absorbing the la
   const guards = game.watchers.filter(w => w.thing.kind === "guard");
   for (let i = 0; i < 4; i++) game.drainTop(guards[0].thing.x, guards[0].thing.z);
   const t = game.target;
-  for (let i = 0; i < 5; i++) game.drainTop(t.x, t.z);
+  for (let i = 0; i < 4; i++) game.drainTop(t.x, t.z);
   game.player.energy = 20;
   eyesAt(game, { x: t.top.x + 10, y: t.top.y + 12, z: t.top.z + 10 });
   check(game.make("robot", { tileX: t.x, tileZ: t.z }).ok, "robot on the top");

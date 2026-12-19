@@ -10,9 +10,9 @@ test("the version shows as v and its number", function () {
 });
 
 // ---- Energy
-test("things are worth tree 1, rock 2, robot 3, guard 4, Guardian 5", function () {
+test("things are worth tree 1, rock 2, robot 3, every watcher 4", function () {
   check(Energy.valueOf("tree") === 1 && Energy.valueOf("rock") === 2 && Energy.valueOf("robot") === 3);
-  check(Energy.valueOf("guard") === 4 && Energy.valueOf("guardian") === 5);
+  check(Energy.valueOf("guard") === 4 && Energy.valueOf("guardian") === 4);
 });
 test("an unknown kind is an error", function () {
   let threw = false;
@@ -130,6 +130,12 @@ test("the buzz is steady above 10 energy, then climbs with each of the last 10 p
 test("pickOne picks from the list, and nothing from an empty one", function () {
   check(Guardian.pickOne(["a", "b", "c"], () => 0) === "a" && Guardian.pickOne(["a", "b", "c"], () => 1) === "c");
   check(Guardian.pickOne([], Math.random) === null);
+});
+test("the tutorial says to destroy all the watchers and finish on the highest point", function () {
+  const killStep = Tutorial.STEPS.find(step => step.done === "absorbedGuardian");
+  const lastStep = Tutorial.STEPS.find(step => step.done === "won");
+  for (const words of [killStep.mouse, killStep.touch, Tutorial.WELL_DONE]) check(words.includes("destroy all the watchers"), words);
+  for (const words of [lastStep.mouse, lastStep.touch, Tutorial.WELL_DONE]) check(words.includes("highest point"), words);
 });
 test("the words on screen never say Overseer, Lookout or Guardian", function () {
   const tutorialWords = Tutorial.STEPS.map(step => step.mouse + " " + step.touch).join(" ");

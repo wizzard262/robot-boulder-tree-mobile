@@ -22,8 +22,8 @@
   // look from a watcher; tools/check-levels.js checks every level still has some to spare)
   Energy.START = 15;
 
-  // What each kind of thing is worth (the Guardian on the top square 5, a lesser guard 4)
-  Energy.VALUES = { tree: 1, rock: 2, robot: 3, guard: 4, guardian: 5 };
+  // What each kind of thing is worth (every watcher 4 since 2026-12-19; the Guardian was 5)
+  Energy.VALUES = { tree: 1, rock: 2, robot: 3, guard: 4, guardian: 4 };
 
   // The kinds the player can make, in menu order (never a watcher)
   Energy.MAKEABLE = ["tree", "rock", "robot"];
@@ -468,21 +468,21 @@
     },
     {
       done: "absorbedGuardian",
-      mouse: "Keep climbing until you can see the watcher on the top square, by the red beam. Once you can see the ground he stands on, hold the left button on him to absorb him",
-      touch: "Keep climbing until you can see the watcher on the top square, by the red beam. Once you can see the ground he stands on, put the cross on him and hold ABSORB",
+      mouse: "To win a level you must destroy all the watchers. Here there is only one: climb until you can see him on the top square, by the red beam. Once you can see the ground he stands on, hold the left button on him until he is gone",
+      touch: "To win a level you must destroy all the watchers. Here there is only one: climb until you can see him on the top square, by the red beam. Once you can see the ground he stands on, put the cross on him and hold ABSORB until he is gone",
     },
     {
       done: "won",
       // On later levels every other watcher must be absorbed too before the top square wins (the tutorial has only one)
-      mouse: "Make a robot on his square and move into it to finish",
-      touch: "Tap ROBOT on his square, then TELEPORT into it to finish",
+      mouse: "With all the watchers gone, finish on the level's highest point: make a robot on the top square, where he stood, and move into it",
+      touch: "With all the watchers gone, finish on the level's highest point: tap ROBOT on the top square, where he stood, then TELEPORT into it",
     },
   ];
   Tutorial.COUNT = Tutorial.STEPS.length;
 
   // Shown under the step while the tutorial is on, and once it's finished
   Tutorial.ASLEEP = "The watcher is asleep on this level";
-  Tutorial.WELL_DONE = "Well done! From now on the watchers turn: if one sees you, he drains your energy. Stay out of the hatched views, and build a screen of trees to hide behind";
+  Tutorial.WELL_DONE = "Well done! On every level, destroy all the watchers, then finish on the highest point. From now on they turn: if one sees you, he drains your energy. Stay out of the hatched views, or hide behind trees";
 
   // A fresh tutorial: nothing done yet
   Tutorial.start = function () {
