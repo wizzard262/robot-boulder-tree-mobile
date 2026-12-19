@@ -411,7 +411,7 @@ test("seen by the Guardian: the warning, 1 energy every 2 seconds, absorbed at 0
   const robot = game.addThing("robot", tile.x, tile.z);
   game.enterBody(robot, game.middle);
   run(game, 0.1);
-  check(game.player.watched && game.player.watchedBy === "THE OVERSEER", "not watched");
+  check(game.player.watched, "not watched");
   run(game, 2.1);
   check(game.player.energy === Energy.START - 1, "energy " + game.player.energy);
   run(game, (Energy.START - 1) * 2);
@@ -575,7 +575,7 @@ function reachTarget(game) {
   return game.transfer(game.topOn(t.x, t.z));
 }
 
-// Absorbs every guard (Lookout), wherever he stands
+// Absorbs every guard, wherever he stands
 function absorbGuards(game) {
   for (const w of game.watchers) {
     if (w.thing.kind !== "guard") continue;
@@ -583,11 +583,11 @@ function absorbGuards(game) {
   }
 }
 
-test("on the top square with Lookouts left, it doesn't win yet; absorbing the last one then wins", function () {
+test("on the top square with watchers left, it doesn't win yet; absorbing the last one then wins", function () {
   const game = newGame(10);
-  check(game.watchers.length === 3, "Overseer and two Lookouts");
-  const lookouts = game.watchers.filter(w => w.thing.kind === "guard");
-  for (let i = 0; i < 4; i++) game.drainTop(lookouts[0].thing.x, lookouts[0].thing.z);
+  check(game.watchers.length === 3, "the Guardian and two guards");
+  const guards = game.watchers.filter(w => w.thing.kind === "guard");
+  for (let i = 0; i < 4; i++) game.drainTop(guards[0].thing.x, guards[0].thing.z);
   const t = game.target;
   for (let i = 0; i < 5; i++) game.drainTop(t.x, t.z);
   game.player.energy = 20;
@@ -595,15 +595,15 @@ test("on the top square with Lookouts left, it doesn't win yet; absorbing the la
   check(game.make("robot", { tileX: t.x, tileZ: t.z }).ok, "robot on the top");
   check(game.transfer(game.topOn(t.x, t.z)).ok, "moved in");
   check(!game.events.some(e => e.type === "win"), "won too soon");
-  check(game.events.some(e => e.type === "message" && e.text === "Absorb every Lookout to win: 1 left"), "no message");
-  const last = lookouts[1].thing;
+  check(game.events.some(e => e.type === "message" && e.text === "Absorb every watcher to win: 1 left"), "no message");
+  const last = guards[1].thing;
   for (let i = 0; i < 3; i++) game.drainTop(last.x, last.z);
   check(!game.events.some(e => e.type === "win"), "won with a point left in him");
   game.drainTop(last.x, last.z);
   check(game.events.filter(e => e.type === "win").length === 1, "one win once he's gone");
 });
 
-test("the Lookouts stand at a spread of heights, some about halfway up", function () {
+test("the guards stand at a spread of heights, some about halfway up", function () {
   for (const number of [15, 25]) {
     const game = newGame(number);
     const flats = game.flatTiles.map(t => t.height);

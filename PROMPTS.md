@@ -116,3 +116,9 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: change the word on the button from transfer to teleport
 - Built (v12): the button, the start card, the help line and the tutorial all say TELEPORT
 - Assumptions: the computer's right-click menu still says "Move into robot"; the code keeps the name `transfer`
+
+## 16. One name for them all: watchers (2026-12-19)
+
+- Steve: call the Overseer and the Lookouts one thing; what should it be? Offered Watchers, Overseers, Lookouts or Wardens; he picked Watchers
+- Built (v12): every one is a watcher on screen: level rows ("11: 4 watchers"), the level banner ("LEVEL 11 OF 25: 4 WATCHERS"), the warning ("A WATCHER SEES YOU!"), the start card, the tutorial and the messages
+- Assumptions: the count includes the one on the top square; the code keeps `guardian` and `guard`; how they look and behave is unchanged

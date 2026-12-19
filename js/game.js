@@ -553,7 +553,7 @@
     // A robot on the target square: the player has reached the top, which wins once every watcher is absorbed
     if (this.isOnTarget()) {
       const left = this.watchersLeft();
-      if (left > 0) this.emit("message", { text: "Absorb every Lookout to win: " + left + " left" });
+      if (left > 0) this.emit("message", { text: "Absorb every watcher to win: " + left + " left" });
       this.winIfDone();
     }
     return YES;
@@ -600,7 +600,7 @@
   Game.prototype.absorbPlayer = function () {
     this.stopAbsorb();
     this.player.dead = true;
-    this.setWatched(false, null);
+    this.setWatched(false);
     if (this.player.body) this.player.body.owned = false;
     this.emit("dead", {});
     this.changeLevelAfter(LOSE_PAUSE, this.number);
@@ -640,21 +640,19 @@
     return watcher.thing.absorbed;
   }
 
-  // Sets whether the player is watched, and by whom, telling the screen when it changes
-  Game.prototype.setWatched = function (watched, who) {
+  // Sets whether the player is watched, telling the screen when it changes
+  Game.prototype.setWatched = function (watched) {
     const player = this.player;
-    if (player.watched === watched && player.watchedBy === who) return;
+    if (player.watched === watched) return;
     player.watched = watched;
-    player.watchedBy = who;
-    this.emit("watched", { watched: watched, who: who });
+    this.emit("watched", { watched: watched });
   };
 
   // Records whether one watcher sees the player now, and updates the warning from every watcher
   Game.prototype.setSeenPlayer = function (watcher, seen) {
     watcher.seesPlayer = seen && !this.player.dead;
-    const kinds = this.watchers.filter(function (w) { return w.seesPlayer; }).map(function (w) { return w.thing.kind; });
-    if (kinds.length > 0) this.setWatched(true, Guardian.watcherName(kinds));
-    else this.setWatched(false, null);
+    const anyoneSees = this.watchers.some(function (w) { return w.seesPlayer; });
+    this.setWatched(anyoneSees);
   };
 
   // Marks every bit of landscape this watcher can see, and unmarks the rest
@@ -853,7 +851,7 @@
 
     // A fresh player, not yet in a body, and not yet won
     this.wonLevel = false;
-    this.player = { energy: Energy.START, dead: false, watched: false, watchedBy: null, body: null, eye: null, drain: null };
+    this.player = { energy: Energy.START, dead: false, watched: false, body: null, eye: null, drain: null };
 
     // The screen clears away the last level and draws this landscape
     this.emit("levelStart", { number: number });

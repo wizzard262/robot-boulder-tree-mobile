@@ -188,13 +188,6 @@
     return kind === "guardian" || kind === "guard";
   };
 
-  // Who the player is told is watching: the Overseer (the Guardian in the code) if he's one of them,
-  // otherwise a Lookout (a guard in the code)
-  Guardian.watcherName = function (kinds) {
-    if (kinds.indexOf("guardian") !== -1) return "THE OVERSEER";
-    return "A LOOKOUT";
-  };
-
   // Which way he looks for a facing, as x and z. Facing 0 looks along -Z, the way every model faces.
   Guardian.lookDirection = function (facing) {
     return { x: -Math.sin(facing), z: -Math.cos(facing) };
@@ -353,7 +346,7 @@
     return Math.max(Math.abs(ax - bx), Math.abs(az - bz));
   }
 
-  // How high each Lookout (guard) stands, in turn, as a share of the way from the lowest flat square to the top:
+  // How high each guard stands, in turn, as a share of the way from the lowest flat square to the top:
   // some about halfway up, some higher (Steve, 2026-12-18: "put some lower, some are half the height up")
   Levels.GUARD_HEIGHTS = [0.5, 0.8, 0.55, 0.7, 0.45, 0.85];
 
@@ -416,24 +409,27 @@
     return picked;
   };
 
-  // The words shown when a level starts, e.g. "LEVEL 5 OF 25: 1 LOOKOUT", or "LEVEL 1 OF 25: TUTORIAL"
-  // (on screen the guards are Lookouts and the Guardian is the Overseer, since 2026-12-18)
+  // How many watchers a level has, in words, e.g. "1 watcher" or "4 watchers": the Guardian and every guard
+  // (on screen they are all just watchers, since 2026-12-19)
+  Levels.watcherCount = function (level) {
+    const count = 1 + level.guards;
+    const word = count === 1 ? " watcher" : " watchers";
+    return count + word;
+  };
+
+  // The words shown when a level starts, e.g. "LEVEL 5 OF 25: 2 WATCHERS", or "LEVEL 1 OF 25: TUTORIAL"
   Levels.title = function (number) {
     const level = Levels.get(number);
     const words = "LEVEL " + number + " OF " + Levels.COUNT;
     if (level.tutorial) return words + ": TUTORIAL";
-    if (level.guards === 1) return words + ": 1 LOOKOUT";
-    if (level.guards > 1) return words + ": " + level.guards + " LOOKOUTS";
-    return words;
+    return words + ": " + Levels.watcherCount(level).toUpperCase();
   };
 
-  // The words on a level's button in the level picker, e.g. "10: overseer + 2 lookouts" (Steve's wording).
-  // There is always one Overseer, so he has no number; the tutorial says so after the count.
+  // The words on a level's button in the level picker, e.g. "10: 3 watchers"; the tutorial says so after the count
   Levels.listing = function (number) {
     const level = Levels.get(number);
     const twoDigits = number < 10 ? "0" + number : String(number);
-    const guardWord = level.guards === 1 ? " lookout" : " lookouts";
-    const words = twoDigits + ": overseer + " + level.guards + guardWord;
+    const words = twoDigits + ": " + Levels.watcherCount(level);
     if (level.tutorial) return words + " (tutorial)";
     return words;
   };
@@ -467,17 +463,17 @@
     },
     {
       done: "madeTree",
-      mouse: "Watchers can't see through trees. Right click a flat square between you and the Overseer and pick Tree (costs 1). Use one or more as a screen to hide behind when he or a Lookout looks your way",
-      touch: "Watchers can't see through trees. Put the cross on a flat square between you and the Overseer and tap TREE (costs 1). Use one or more as a screen to hide behind when he or a Lookout looks your way",
+      mouse: "Watchers can't see through trees. Right click a flat square between you and the watcher on the top square and pick Tree (costs 1). Use one or more as a screen to hide behind when a watcher looks your way",
+      touch: "Watchers can't see through trees. Put the cross on a flat square between you and the watcher on the top square and tap TREE (costs 1). Use one or more as a screen to hide behind when a watcher looks your way",
     },
     {
       done: "absorbedGuardian",
-      mouse: "Keep climbing until you can see the Overseer on the top square, by the red beam. Once you can see the ground he stands on, hold the left button on him to absorb him",
-      touch: "Keep climbing until you can see the Overseer on the top square, by the red beam. Once you can see the ground he stands on, put the cross on him and hold ABSORB",
+      mouse: "Keep climbing until you can see the watcher on the top square, by the red beam. Once you can see the ground he stands on, hold the left button on him to absorb him",
+      touch: "Keep climbing until you can see the watcher on the top square, by the red beam. Once you can see the ground he stands on, put the cross on him and hold ABSORB",
     },
     {
       done: "won",
-      // On later levels the Lookouts must be absorbed too before the top square wins (the tutorial has none)
+      // On later levels every other watcher must be absorbed too before the top square wins (the tutorial has only one)
       mouse: "Make a robot on his square and move into it to finish",
       touch: "Tap ROBOT on his square, then TELEPORT into it to finish",
     },
@@ -485,8 +481,8 @@
   Tutorial.COUNT = Tutorial.STEPS.length;
 
   // Shown under the step while the tutorial is on, and once it's finished
-  Tutorial.ASLEEP = "The Overseer is asleep on this level";
-  Tutorial.WELL_DONE = "Well done! From now on the Overseer turns: if he sees you, he drains your energy. Stay out of the hatched views, and build a screen of trees to hide behind";
+  Tutorial.ASLEEP = "The watcher is asleep on this level";
+  Tutorial.WELL_DONE = "Well done! From now on the watchers turn: if one sees you, he drains your energy. Stay out of the hatched views, and build a screen of trees to hide behind";
 
   // A fresh tutorial: nothing done yet
   Tutorial.start = function () {

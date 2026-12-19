@@ -51,7 +51,7 @@
   const WELL_DONE_TIME = 12;
 
   // Names shown in the menu and messages
-  const KIND_NAMES = { tree: "Tree", rock: "Rock", robot: "Robot", guard: "Lookout", guardian: "Overseer" };
+  const KIND_NAMES = { tree: "Tree", rock: "Rock", robot: "Robot", guard: "Watcher", guardian: "Watcher" };
 
   // ---------------------------------------------------------------------------
   // The page
@@ -344,7 +344,7 @@
   function showWatched() {
     const on = game.player.watched && !game.player.dead && !game.paused;
     Sound.setBuzz(on);
-    watchedLabel.textContent = on ? game.player.watchedBy + " SEES YOU!" : "";
+    watchedLabel.textContent = on ? "A WATCHER SEES YOU!" : "";
     watchedLabel.classList.toggle("on", on);
   }
 

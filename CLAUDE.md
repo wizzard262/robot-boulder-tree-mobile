@@ -56,8 +56,8 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 
 ## Names and energy changed on v9 (2026-12-18, phone version only)
 
-- On screen the Guardian is now the **Overseer** and the guards are **Lookouts** (Steve's pick). The code still says `guardian` and `guard` (kinds, `Rules.Guardian`, the sounds), so "Guardian" in the code means the Overseer
-- The level picker lists each level as "10: overseer + 2 lookouts" (`Levels.listing`, Steve's wording, v12); the tutorial adds "(tutorial)". Each row stays on one line: the box is as wide as its longest row and scrolls
+- On screen the Guardian and the guards are all just **watchers** (Steve, v12; on v9 to v11 they were the Overseer and his Lookouts). The code still says `guardian` and `guard` (kinds, `Rules.Guardian`, the sounds), as the rules tell them apart: the Guardian stands on the top square
+- The level picker lists each level as "10: 3 watchers" (`Levels.listing`, v12), and the banner says "LEVEL 10 OF 25: 3 WATCHERS"; the tutorial adds "(tutorial)". Each row stays on one line: the box is as wide as its longest row and scrolls
 - Every level starts with **15 energy** (was 10): with 10, level 10 left 1 energy spare on its safest route and level 21 none, so one look from a watcher ended them
 - Level 16 has a new seed (1963; 1948 couldn't be won at all)
 - v11: **ledges** and **new landscapes** (Steve got high on level 15 and had nowhere to go: only lower squares in sight). See "Ledges and steps up" below
@@ -73,9 +73,9 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - **Steps up** (Steve: "it should not take more than 5 boulders to get the next step up"; distance matters less): `node tools/step-check.js [numbers]` checks that from the start square, and every flat square as high as it, there's a way to the top where each step needs a pile of at most 5 boulders on a square within 10 that you can see. Going down or across on the way is fine. Low pits below the start are allowed. `node tools/step-check.js find <level> <first seed> <how many>` lists seeds that pass
 - Only levels 1, 8, 13 and 20 kept their seeds; the rest were picked with `find`, the climb from start to top growing from about 12 to 25 steps (so the Roblox seeds are gone from this version)
 - `tools/check-levels.js` now also never uses a pile over 5 boulders (`MAX_ROCKS`); `NO_LEDGES=1` tries the landscapes without ledges
-- **Winning needs every watcher absorbed** (Steve): moving onto the top square wins only once the Overseer and every Lookout are gone (`Game.winIfDone`); with some left it says "Absorb every Lookout to win: N left", and absorbing the last one while on the top square wins. The checker and the level test play to that rule
-- **Lookouts at a spread of heights** (Steve: "put some lower, some half the height up"): `Levels.spreadGuardSquares` puts each in turn on the free square nearest a share of the height from the lowest flat square to the top (`Levels.GUARD_HEIGHTS`: 0.5, 0.8, 0.55, 0.7, 0.45, 0.85), still spread 6 apart and away from the edge and the Overseer. `Levels.guardSquares` (the highest squares, the Roblox way) is kept for the Roblox test
-- Level 25's seed became 25169 when the Lookouts moved (its start square had become a dead end)
+- **Winning needs every watcher absorbed** (Steve): moving onto the top square wins only once the Guardian and every guard are gone (`Game.winIfDone`); with some left it says "Absorb every watcher to win: N left", and absorbing the last one while on the top square wins. The checker and the level test play to that rule
+- **Guards at a spread of heights** (Steve: "put some lower, some half the height up"): `Levels.spreadGuardSquares` puts each in turn on the free square nearest a share of the height from the lowest flat square to the top (`Levels.GUARD_HEIGHTS`: 0.5, 0.8, 0.55, 0.7, 0.45, 0.85), still spread 6 apart and away from the edge and the Guardian. `Levels.guardSquares` (the highest squares, the Roblox way) is kept for the Roblox test
+- Level 25's seed became 25169 when the guards moved (its start square had become a dead end)
 
 ## How it differs from the Roblox version
 

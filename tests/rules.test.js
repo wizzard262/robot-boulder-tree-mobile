@@ -131,8 +131,11 @@ test("pickOne picks from the list, and nothing from an empty one", function () {
   check(Guardian.pickOne(["a", "b", "c"], () => 0) === "a" && Guardian.pickOne(["a", "b", "c"], () => 1) === "c");
   check(Guardian.pickOne([], Math.random) === null);
 });
-test("the watcher named is the Guardian if he's one of them", function () {
-  check(Guardian.watcherName(["guard", "guardian"]) === "THE OVERSEER" && Guardian.watcherName(["guard"]) === "A LOOKOUT");
+test("the words on screen never say Overseer, Lookout or Guardian", function () {
+  const tutorialWords = Tutorial.STEPS.map(step => step.mouse + " " + step.touch).join(" ");
+  const levelWords = Levels.LIST.map((level, i) => Levels.title(i + 1) + " " + Levels.listing(i + 1)).join(" ");
+  const words = [tutorialWords, levelWords, Tutorial.ASLEEP, Tutorial.WELL_DONE].join(" ");
+  check(!/overseer|lookout|guard/i.test(words), words.match(/.{0,30}(overseer|lookout|guard).{0,10}/i));
 });
 
 // ---- Levels
@@ -168,19 +171,19 @@ test("every level has a different seed", function () {
 test("the next level follows on, and there is none after the last", function () {
   check(Levels.nextAfter(1) === 2 && Levels.nextAfter(24) === 25 && Levels.nextAfter(25) === null);
 });
-test("the level picker lists the Overseer and the Lookouts for each level", function () {
-  check(Levels.listing(1) === "01: overseer + 0 lookouts (tutorial)", Levels.listing(1));
-  check(Levels.listing(2) === "02: overseer + 0 lookouts", Levels.listing(2));
-  check(Levels.listing(5) === "05: overseer + 1 lookout", Levels.listing(5));
-  check(Levels.listing(10) === "10: overseer + 2 lookouts", Levels.listing(10));
-  check(Levels.listing(25) === "25: overseer + 6 lookouts", Levels.listing(25));
+test("the level picker counts the watchers on each level", function () {
+  check(Levels.listing(1) === "01: 1 watcher (tutorial)", Levels.listing(1));
+  check(Levels.listing(2) === "02: 1 watcher", Levels.listing(2));
+  check(Levels.listing(5) === "05: 2 watchers", Levels.listing(5));
+  check(Levels.listing(10) === "10: 3 watchers", Levels.listing(10));
+  check(Levels.listing(25) === "25: 7 watchers", Levels.listing(25));
 });
 
-test("the level titles name the tutorial and the guards", function () {
+test("the level titles name the tutorial and count the watchers", function () {
   check(Levels.title(1) === "LEVEL 1 OF 25: TUTORIAL", Levels.title(1));
-  check(Levels.title(2) === "LEVEL 2 OF 25", Levels.title(2));
-  check(Levels.title(5) === "LEVEL 5 OF 25: 1 LOOKOUT", Levels.title(5));
-  check(Levels.title(25) === "LEVEL 25 OF 25: 6 LOOKOUTS", Levels.title(25));
+  check(Levels.title(2) === "LEVEL 2 OF 25: 1 WATCHER", Levels.title(2));
+  check(Levels.title(5) === "LEVEL 5 OF 25: 2 WATCHERS", Levels.title(5));
+  check(Levels.title(25) === "LEVEL 25 OF 25: 7 WATCHERS", Levels.title(25));
 });
 
 // ---- Tutorial
