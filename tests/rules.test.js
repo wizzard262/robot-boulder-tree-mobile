@@ -169,11 +169,11 @@ test("the next level follows on, and there is none after the last", function () 
   check(Levels.nextAfter(1) === 2 && Levels.nextAfter(24) === 25 && Levels.nextAfter(25) === null);
 });
 test("the level picker lists the Overseer and the Lookouts for each level", function () {
-  check(Levels.listing(1) === "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS (TUTORIAL)", Levels.listing(1));
-  check(Levels.listing(2) === "LEVEL 02: 1 OVERSEER, 0 LOOKOUTS", Levels.listing(2));
-  check(Levels.listing(5) === "LEVEL 05: 1 OVERSEER, 1 LOOKOUT", Levels.listing(5));
-  check(Levels.listing(10) === "LEVEL 10: 1 OVERSEER, 2 LOOKOUTS", Levels.listing(10));
-  check(Levels.listing(25) === "LEVEL 25: 1 OVERSEER, 6 LOOKOUTS", Levels.listing(25));
+  check(Levels.listing(1) === "01: overseer + 0 lookouts (tutorial)", Levels.listing(1));
+  check(Levels.listing(2) === "02: overseer + 0 lookouts", Levels.listing(2));
+  check(Levels.listing(5) === "05: overseer + 1 lookout", Levels.listing(5));
+  check(Levels.listing(10) === "10: overseer + 2 lookouts", Levels.listing(10));
+  check(Levels.listing(25) === "25: overseer + 6 lookouts", Levels.listing(25));
 });
 
 test("the level titles name the tutorial and the guards", function () {

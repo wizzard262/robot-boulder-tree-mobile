@@ -9,7 +9,7 @@
 //   Pause (top right), then Change level: pick any level up to the highest reached (kept in the browser between visits).
 // On a phone (a touch screen): drag the landscape to look round (held near a screen edge it keeps turning);
 //   the reticle stays in the middle. Hold ABSORB (bottom right) to absorb the square or thing under it (drag with
-//   another finger to sweep). TREE, ROCK, ROBOT and TRANSFER, picture buttons between the middle
+//   another finger to sweep). TREE, ROCK, ROBOT and TELEPORT, picture buttons between the middle
 //   and ABSORB, act on the square under the reticle, greyed out when they can't.
 //   The phone's view is narrower than a computer's (far-off squares are bigger); two fingers pinch to zoom in further.
 (function () {
@@ -41,7 +41,7 @@
   const HELP_TEXT = "Hold left button on a thing or its square: absorb (keep holding and sweep to the next square) · Right click: make, or move into a robot · Screen edges or arrow keys: turn · P: pause · Stay out of the hatched views";
 
   // The help line and the level picker's note on a phone
-  const HELP_TOUCH = "Drag: look round · Pinch: zoom · Hold ABSORB: absorb what's under the cross · TREE, ROCK, ROBOT, TRANSFER: on the square under the cross";
+  const HELP_TOUCH = "Drag: look round · Pinch: zoom · Hold ABSORB: absorb what's under the cross · TREE, ROCK, ROBOT, TELEPORT: on the square under the cross";
   const PICKER_NOTE = "Click anywhere else to carry on";
   const PICKER_NOTE_TOUCH = "Tap anywhere else to carry on";
 
@@ -714,7 +714,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // The phone's build buttons: TREE, ROCK, ROBOT and TRANSFER act on the square under the reticle
+  // The phone's build buttons: TREE, ROCK, ROBOT and TELEPORT act on the square under the reticle
   // ---------------------------------------------------------------------------
 
   // What the buttons would act on now: the square under the reticle and what can be done there
@@ -744,7 +744,7 @@
       button.classList.toggle("off", !usable);
     }
 
-    // TRANSFER: a free robot on the square
+    // TELEPORT: a free robot on the square
     transferButton.classList.toggle("off", choices.robot === null);
   }
 
@@ -764,7 +764,7 @@
     report(game.make(kind, { tileX: choices.square.x, tileZ: choices.square.z }));
   }
 
-  // TRANSFER tapped: move into the robot on the square under the reticle, or say why not
+  // TELEPORT tapped: move into the robot on the square under the reticle, or say why not
   function transferTapped() {
     // Not while paused, before Play or once absorbed
     if (!started || game.paused || game.player.dead) return;
@@ -1101,7 +1101,7 @@
     });
   }
 
-  // TRANSFER tapped: move into the robot on the square under the reticle
+  // TELEPORT tapped: move into the robot on the square under the reticle
   transferButton.addEventListener("pointerdown", function (event) {
     event.preventDefault();
     event.stopPropagation();

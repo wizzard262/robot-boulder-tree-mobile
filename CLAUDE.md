@@ -57,7 +57,7 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 ## Names and energy changed on v9 (2026-12-18, phone version only)
 
 - On screen the Guardian is now the **Overseer** and the guards are **Lookouts** (Steve's pick). The code still says `guardian` and `guard` (kinds, `Rules.Guardian`, the sounds), so "Guardian" in the code means the Overseer
-- The level picker lists each level as "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS" (`Levels.listing`); the tutorial adds "(TUTORIAL)"
+- The level picker lists each level as "10: overseer + 2 lookouts" (`Levels.listing`, Steve's wording, v12); the tutorial adds "(tutorial)". Each row stays on one line: the box is as wide as its longest row and scrolls
 - Every level starts with **15 energy** (was 10): with 10, level 10 left 1 energy spare on its safest route and level 21 none, so one look from a watcher ended them
 - Level 16 has a new seed (1963; 1948 couldn't be won at all)
 - v11: **ledges** and **new landscapes** (Steve got high on level 15 and had nowhere to go: only lower squares in sight). See "Ledges and steps up" below
@@ -99,8 +99,9 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - v4: a dragging finger held in the outer **15%** of the screen keeps turning, as if still dragging (faster nearer the edge). A side only counts once the finger has been clear of its band in that drag, so a finger put down near an edge and dragged away doesn't turn the wrong way
 - v7: the LOOK pad is gone; dragging is the only way to look. **Everything to press is in the right half** (ABSORB's middle at 87.5% across, the build buttons from the middle of the screen up to it), so the whole left half is free to drag
 - Hold **ABSORB** (round, bottom right) to absorb the square or thing under the reticle; drag with another finger while holding to sweep
-- v4: **TREE (1), ROCK (2), ROBOT (3), TRANSFER** along the bottom (v6: each a small picture in the game's colours with its name and cost under it; the pictures are SVG symbols at the top of `index.html`), act straight away on the square under the reticle (MAKE and its menu are gone on phones). Each is greyed out when it can't be used there (or can't be afforded); a tap on a grey one says why
-- v4: **TRANSFER** works pointing at the robot, the ground of its square or the rocks under it (`game.choicesOn`); the computer's right-click menu now offers Move into robot the same way
+- v4: **TREE (1), ROCK (2), ROBOT (3), TELEPORT** along the bottom (v6: each a small picture in the game's colours with its name and cost under it; the pictures are SVG symbols at the top of `index.html`), act straight away on the square under the reticle (MAKE and its menu are gone on phones). Each is greyed out when it can't be used there (or can't be afforded); a tap on a grey one says why
+- v12: the button says **TELEPORT** (was TRANSFER; Steve's word). The code still says `transfer`
+- v4: **TELEPORT** works pointing at the robot, the ground of its square or the rocks under it (`game.choicesOn`); the computer's right-click menu now offers Move into robot the same way
 - v4: **Pause is top right**, on phones and computers; the pause cover has **Change level** (the Levels button is gone). Picking a level carries on playing
 - v5: **Zoom** (replaces v4's magnifier, which didn't work well): a phone's view is **45°** tall (a computer's 70°), so far-off squares are bigger; **two fingers pinch** to zoom in up to 4× more and back out ("ZOOM ×n" under Pause while zoomed). A finger left from a pinch doesn't turn; edge turning slows down while zoomed
 - Play goes full screen and locks sideways where the browser allows (not on an iPhone); held upright, a cover asks to turn the phone

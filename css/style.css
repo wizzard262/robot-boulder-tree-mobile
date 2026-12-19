@@ -79,7 +79,10 @@ svg.icons { display: none; }
 }
 .box[hidden] { display: none; }
 #menu { width: 180px; }
-#picker { width: 280px; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px; }
+/* The level picker is as wide as its longest row, and scrolls when the list is taller than the screen */
+#picker { box-sizing: border-box; width: max-content; min-width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px; }
+/* Each level keeps to one line at its full height: without this a long list squashes the rows into each other */
+#picker button { flex-shrink: 0; white-space: nowrap; padding: 0 16px; }
 .box h2 { margin: 4px 0; font-size: 20px; text-align: center; color: #ffdc3c; }
 .box .note { font-size: 13px; color: #82828c; text-align: center; padding: 4px; }
 .box button, button.corner {
@@ -188,7 +191,6 @@ body.touch #help { left: 12px; right: 12px; bottom: 140px; font-size: 12px; }
   #banner { font-size: 34px; }
   #pause-cover .big { font-size: 44px; }
   #pause-cover .hint { top: calc(40% + 56px); font-size: 16px; }
-  #picker { max-height: calc(100vh - 16px); overflow-y: auto; }
   .card { padding: 12px 20px; max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; }
   .card h1 { font-size: 28px; }
   .card .line { margin: 2px 0 6px; font-size: 15px; }

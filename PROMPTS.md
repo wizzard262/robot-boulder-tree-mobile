@@ -104,3 +104,15 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: put some lower, some half the height up
 - Built (v11): the top square only wins once every watcher is gone ("Absorb every Lookout to win: N left"); absorbing the last one while on the top wins. Lookouts stand at a spread of heights (about half, 0.8, 0.55, 0.7, 0.45 and 0.85 of the way up). Level 25 has a new landscape (its start became a dead end). All levels checked again: every one can be won, with at least 8 energy to spare
 - Assumptions: "some lower" means a mix, the first Lookout about halfway up; the tutorial (no Lookouts) is unchanged
+
+## 14. The level list on one line a row (2026-12-19)
+
+- Steve: I don't like the listing on the level select and start screen. Each level should be on one line, wider if needed, and the rows overlap. Put the words like this: "01: overseer + 3 lookouts"
+- Built (v12): rows read "10: overseer + 2 lookouts"; the box is as wide as its longest row; rows keep their full height and the list scrolls when it's taller than the window. `tools/phone-shot.js` checks all 25 rows on a phone, a computer and a small window
+- Assumptions: small letters as typed; levels with none say "+ 0 lookouts"; level 1 keeps "(tutorial)"; the banner when a level starts is unchanged
+
+## 15. TRANSFER becomes TELEPORT (2026-12-19)
+
+- Steve: change the word on the button from transfer to teleport
+- Built (v12): the button, the start card, the help line and the tutorial all say TELEPORT
+- Assumptions: the computer's right-click menu still says "Move into robot"; the code keeps the name `transfer`

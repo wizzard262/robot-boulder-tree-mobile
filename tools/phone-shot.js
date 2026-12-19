@@ -33,6 +33,26 @@ const PHONE = { width: 844, height: 390 };
   const cdp = await phone.newCDPSession(page);
   const finger = (type, points) => cdp.send("Input.dispatchTouchEvent", { type: type, touchPoints: points });
 
+  // The level picker with all 25 levels: every row's words on one line inside it, no row over the next, all on the screen
+  const checkPickerRows = async (where, what) => {
+    const look = await where.evaluate(() => {
+      const picker = document.getElementById("picker");
+      const box = picker.getBoundingClientRect();
+      const rows = Array.from(picker.querySelectorAll("button"));
+      const squashed = rows.filter(row => row.scrollHeight > row.clientHeight || row.scrollWidth > row.clientWidth);
+      const over = rows.filter((row, i) => i > 0 && row.getBoundingClientRect().top < rows[i - 1].getBoundingClientRect().bottom);
+      // Words on one line are one line box tall
+      const twoLines = rows.filter(row => {
+        const words = document.createRange();
+        words.selectNodeContents(row);
+        return words.getClientRects().length > 1;
+      });
+      const onScreen = box.top >= 0 && box.left >= 0 && box.bottom <= window.innerHeight && box.right <= window.innerWidth;
+      return { rows: rows.length, squashed: squashed.length, over: over.length, twoLines: twoLines.length, onScreen: onScreen, width: Math.round(box.width), rowHeight: rows[0].clientHeight };
+    });
+    report(look.rows === 25 && !look.squashed && !look.over && !look.twoLines && look.onScreen, what + ": all 25 levels on one line each, none overlapping: " + JSON.stringify(look));
+  };
+
   // Turns the view until the cross is on a square's ground (not on the thing standing there)
   const aimAtGroundOf = async square => page.evaluate(spot => {
     const ground = Play.game.squareGround(spot.x, spot.z);
@@ -58,7 +78,7 @@ const PHONE = { width: 844, height: 390 };
   await page.waitForTimeout(1500);
   await shot("level-1");
   report(await page.evaluate(() => Play.touchMode()), "phone controls are on");
-  report(await page.isVisible("#absorb-button") && await page.isVisible("#transfer-button") && await page.locator("#look-pad").count() === 0, "ABSORB and TREE/ROCK/ROBOT/TRANSFER show, and no LOOK pad");
+  report(await page.isVisible("#absorb-button") && await page.isVisible("#transfer-button") && await page.locator("#look-pad").count() === 0, "ABSORB and TREE/ROCK/ROBOT/TELEPORT show, and no LOOK pad");
   // The energy: a row of trees, no number; more than 30 make a second row
   const energyLook = async () => page.evaluate(() => {
     const trees = Array.from(document.querySelectorAll("#energy svg"));
@@ -90,6 +110,13 @@ const PHONE = { width: 844, height: 390 };
   report(Math.min(...widths) >= 44, "each is wide enough to tap: " + widths.join(", "));
   const pictures = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#build-bar .build svg use"), use => use.getAttribute("href")).join(" "));
   report(pictures === "#icon-tree #icon-rock #icon-robot #icon-transfer", "each build button shows its picture: " + pictures);
+  // The longest word, TELEPORT, stays inside its button
+  const wordFits = await page.evaluate(() => {
+    const button = document.getElementById("transfer-button");
+    const word = button.querySelector("small");
+    return word.textContent === "TELEPORT" && word.getBoundingClientRect().width <= button.clientWidth;
+  });
+  report(wordFits, "the last build button says TELEPORT, and the word fits");
   const pauseBox = await page.locator("#pause-button").boundingBox();
   report(pauseBox && pauseBox.x > PHONE.width - 150 && pauseBox.y < 60, "Pause is top right");
   const tutorialStep = async () => (await page.textContent("#tutorial .count")) + " | " + (await page.textContent("#tutorial .step"));
@@ -202,7 +229,7 @@ const PHONE = { width: 844, height: 390 };
     const treeOff = await page.getAttribute('#build-bar [data-kind="tree"]', "class");
     const robotOff = await page.getAttribute('#build-bar [data-kind="robot"]', "class");
     const transferOff = await page.getAttribute("#transfer-button", "class");
-    report(!treeOff.includes("off") && !robotOff.includes("off") && transferOff.includes("off"), "on bare ground with 11 energy: TREE and ROBOT ready, TRANSFER greyed out (no robot there)");
+    report(!treeOff.includes("off") && !robotOff.includes("off") && transferOff.includes("off"), "on bare ground with 11 energy: TREE and ROBOT ready, TELEPORT greyed out (no robot there)");
     await page.tap('#build-bar [data-kind="tree"]');
     await page.waitForTimeout(500);
     const top = await page.evaluate(spot => { const t = Play.game.topOn(spot.x, spot.z); return t ? t.kind : null; }, pointed);
@@ -216,7 +243,7 @@ const PHONE = { width: 844, height: 390 };
     const robotPoor = await page.getAttribute('#build-bar [data-kind="robot"]', "class");
     report(robotPoor.includes("off"), "with 2 energy ROBOT is greyed out");
 
-    // Absorb it back, make a robot there, and TRANSFER from its ground (the cross still on the ground, not the robot)
+    // Absorb it back, make a robot there, and TELEPORT from its ground (the cross still on the ground, not the robot)
     await page.evaluate(spot => {
       const g = Play.game;
       g.drainTop(spot.x, spot.z);
@@ -226,15 +253,15 @@ const PHONE = { width: 844, height: 390 };
     await aimAtGroundOf(pointed);
     await page.waitForTimeout(400);
     const transferReady = !(await page.getAttribute("#transfer-button", "class")).includes("off");
-    report(transferReady, "with the cross on a robot's square, TRANSFER is ready");
+    report(transferReady, "with the cross on a robot's square, TELEPORT is ready");
     await page.tap("#transfer-button");
     await page.waitForTimeout(600);
     const inIt = await page.evaluate(spot => { const t = Play.game.topOn(spot.x, spot.z); return !!t && t.owned; }, pointed);
-    report(inIt, "TRANSFER moved into the robot on that square");
+    report(inIt, "TELEPORT moved into the robot on that square");
     await shot("transferred");
   }
 
-  // A robot on a pile of five rocks, right beside the player: the cross on the robot, then TRANSFER
+  // A robot on a pile of five rocks, right beside the player: the cross on the robot, then TELEPORT
   const pile = await page.evaluate(size => {
     const g = Play.game;
     const foot = g.player.body.foot;
@@ -260,7 +287,7 @@ const PHONE = { width: 844, height: 390 };
   await page.tap("#transfer-button");
   await page.waitForTimeout(600);
   const onPile = await page.evaluate(spot => { const t = spot && Play.game.topOn(spot.x, spot.z); return !!t && t.owned; }, pile);
-  report(onPile, "TRANSFER with the cross on a robot up on five rocks: " + JSON.stringify(pile) + " (last message: " + (await page.textContent("#message")) + ")");
+  report(onPile, "TELEPORT with the cross on a robot up on five rocks: " + JSON.stringify(pile) + " (last message: " + (await page.textContent("#message")) + ")");
 
   // Finish the tutorial by hand (Guardian absorbed, a robot on his square, moved in): well done, then level 2
   await page.evaluate(() => {
@@ -285,9 +312,11 @@ const PHONE = { width: 844, height: 390 };
   await shot("paused");
   report(await page.isVisible("#pause-cover .touch-only") && !(await page.isVisible("#pause-cover .mouse-only")), "pause shows the touch words");
   report(await page.isVisible("#levels-button"), "pause shows Change level");
+  await page.evaluate(() => { Play.game.best = 25; });
   await page.tap("#levels-button");
   await page.waitForTimeout(400);
   await shot("levels");
+  await checkPickerRows(page, "level picker on a phone");
   const picker = await page.locator("#picker").boundingBox();
   report(picker && picker.y >= 0 && picker.y + picker.height <= PHONE.height, "level picker opens over the pause and fits the screen");
   await page.tap("#picker button");
@@ -307,6 +336,14 @@ const PHONE = { width: 844, height: 390 };
   await desk.goto(file);
   await desk.waitForTimeout(1500);
   report(await desk.isVisible("#start ul.mouse-only") && !(await desk.isVisible("#absorb-button")), "on a computer: mouse words and no thumb buttons");
+  await desk.evaluate(() => { Play.game.best = 25; });
+  await desk.click("#play");
+  await desk.waitForTimeout(600);
+  await desk.screenshot({ path: path.join(__dirname, "..", "screenshots", num + "-computer-levels.png") });
+  await checkPickerRows(desk, "level picker after Play on a computer");
+  await desk.setViewportSize({ width: 1000, height: 600 });
+  await desk.waitForTimeout(400);
+  await checkPickerRows(desk, "level picker in a small window");
   await desk.close();
 
   const wrong = results.filter(ok => !ok).length;

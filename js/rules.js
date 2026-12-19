@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 11,
+    NUMBER: 12,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -427,14 +427,14 @@
     return words;
   };
 
-  // The words on a level's button in the level picker, e.g. "LEVEL 01: 1 OVERSEER, 0 LOOKOUTS".
-  // There is always one Overseer; the tutorial says so after the count, as he sleeps there.
+  // The words on a level's button in the level picker, e.g. "10: overseer + 2 lookouts" (Steve's wording).
+  // There is always one Overseer, so he has no number; the tutorial says so after the count.
   Levels.listing = function (number) {
     const level = Levels.get(number);
     const twoDigits = number < 10 ? "0" + number : String(number);
-    const guardWord = level.guards === 1 ? " LOOKOUT" : " LOOKOUTS";
-    const words = "LEVEL " + twoDigits + ": 1 OVERSEER, " + level.guards + guardWord;
-    if (level.tutorial) return words + " (TUTORIAL)";
+    const guardWord = level.guards === 1 ? " lookout" : " lookouts";
+    const words = twoDigits + ": overseer + " + level.guards + guardWord;
+    if (level.tutorial) return words + " (tutorial)";
     return words;
   };
 
@@ -463,7 +463,7 @@
     {
       done: "moved",
       mouse: "Right click your new robot and pick Move into robot. You look out from up there now",
-      touch: "Put the cross on your new robot (or its square) and tap TRANSFER. You look out from up there now",
+      touch: "Put the cross on your new robot (or its square) and tap TELEPORT. You look out from up there now",
     },
     {
       done: "madeTree",
@@ -479,7 +479,7 @@
       done: "won",
       // On later levels the Lookouts must be absorbed too before the top square wins (the tutorial has none)
       mouse: "Make a robot on his square and move into it to finish",
-      touch: "Tap ROBOT on his square, then TRANSFER into it to finish",
+      touch: "Tap ROBOT on his square, then TELEPORT into it to finish",
     },
   ];
   Tutorial.COUNT = Tutorial.STEPS.length;
