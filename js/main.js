@@ -185,6 +185,12 @@
   // The thing lit up under the reticle
   let glowing = null;
 
+  // The level turning round before it starts (null once it's playing): the seconds so far, the point the camera goes
+  // round, the angle it began at, and the arrows over the player and the watchers.
+  // overviewNext = the next level to start is shown that way (it was picked, or the last one was won)
+  let overview = null;
+  let overviewNext = false;
+
   // True if hiding the tab paused the game, so coming back carries on; true once the start card is gone
   let pausedByHiding = false;
   let started = false;
@@ -449,6 +455,7 @@
       case "win":
         fireworks.launch(event.at, event.middle, event.radius);
         showBanner("TARGET REACHED!", WIN, WIN_TIME);
+        overviewNext = true;
         break;
       case "dead":
         showBanner("ABSORBED!", DANGER, null);
@@ -462,8 +469,13 @@
         helpLabel.textContent = "You beat every level. Pause (top right), then Change level, to play any of them again";
         break;
       case "level":
-        showBanner(event.title, WIN, LEVEL_TIME);
-        startTutorialFor(game.level);
+        // A picked level or the next one is shown from above first; after being absorbed, straight back in
+        if (overviewNext) {
+          openOverview(event.title);
+        } else {
+          showBanner(event.title, WIN, LEVEL_TIME);
+          startTutorialFor(game.level);
+        }
         break;
       case "paused":
         showPaused();
@@ -622,9 +634,10 @@
 
   // Shows the normal mouse pointer while a menu is open, the game is paused or the start card is up
   function updatePointer() {
-    const pointer = menuOpen !== null || game.paused || !started;
+    const playing = started && !game.paused && overview === null;
+    const pointer = menuOpen !== null || !playing;
     document.body.classList.toggle("pointer", pointer);
-    reticle.style.display = game.paused || !started ? "none" : "block";
+    reticle.style.display = playing ? "block" : "none";
   }
 
   // Closes whichever menu is open, and gives the reticle back to the mouse
@@ -735,7 +748,7 @@
     if (!touchMode) return;
 
     // Nothing can be done while paused, before Play or once absorbed
-    const playing = started && !game.paused && !game.player.dead;
+    const playing = started && !game.paused && overview === null && !game.player.dead;
     const choices = playing ? buildChoices() : { square: null, robot: null, canMake: false };
 
     // Each make button: a square things can be made on, and the energy for this kind
@@ -789,7 +802,7 @@
     pickerBox.appendChild(heading);
     for (const number of Rules.Progress.choices(game.best)) {
       addMenuButton(pickerBox, Rules.Levels.listing(number), true, function () {
-        bannerLabel.style.opacity = 0;
+        overviewNext = true;
         game.pickLevel(number);
       });
     }
@@ -800,6 +813,77 @@
     pickerBox.hidden = false;
     menuOpen = "picker";
     updatePointer();
+  }
+
+  // ---------------------------------------------------------------------------
+  // The level from above, before it starts
+  // ---------------------------------------------------------------------------
+
+  const overviewBox = $("overview");
+  const overviewStart = $("overview-start");
+
+  // Shows the level just built turning round, with the player's robot and the watchers marked, until START.
+  // The game's clock stands still until then (see frame).
+  function openOverview(title) {
+    // Another level may have been picked from the last one's overview
+    clearOverviewMarkers();
+    overviewNext = false;
+    bannerLabel.style.opacity = 0;
+    zoom = 1;
+
+    // Round the middle of the level, half way up it, beginning on the player's side
+    const halfWidth = Geometry.LANDSCAPE_SIZE * Geometry.TILE_SIZE / 2;
+    const middle = { x: Geometry.CORNER.x + halfWidth, y: game.target.top.y / 2, z: Geometry.CORNER.z + halfWidth };
+    const body = game.player.body;
+    overview = { seconds: 0, middle: middle, startAngle: Overview.angleOf(middle, body.foot), markers: [] };
+
+    // The player's own robot shows, as we aren't looking out of it, with an arrow over it and over each watcher
+    thingGroups.get(body.id).visible = true;
+    const marked = [body].concat(game.watchers.map(function (watcher) { return watcher.thing; }));
+    for (const thing of marked) {
+      const marker = Models.buildMarker(thing);
+      overview.markers.push(marker);
+      scene.add(marker);
+    }
+
+    // Let the watchers look once, so the hatching shows what they see
+    game.update(0);
+
+    // The words and the buttons; START has the focus, so Enter starts too
+    overviewBox.querySelector(".title").textContent = title;
+    overviewBox.hidden = false;
+    document.body.classList.add("overview");
+    updatePointer();
+    overviewStart.focus();
+  }
+
+  // Takes the arrows away
+  function clearOverviewMarkers() {
+    if (!overview) return;
+    for (const marker of overview.markers) scene.remove(marker);
+  }
+
+  // START: into the player's robot, and the level begins
+  function closeOverview() {
+    if (!overview) return;
+    clearOverviewMarkers();
+    overview = null;
+    thingGroups.get(game.player.body.id).visible = false;
+    overviewBox.hidden = true;
+    document.body.classList.remove("overview");
+    updatePointer();
+    startTutorialFor(game.level);
+  }
+
+  // Every frame of it: the camera a little farther round, as far away as this screen's view needs
+  function turnOverview(seconds) {
+    overview.seconds += seconds;
+    const cornerDistance = Geometry.LANDSCAPE_SIZE * Geometry.TILE_SIZE / Math.SQRT2;
+    const distance = Overview.distanceFor(cornerDistance, camera.fov);
+    const at = Overview.cameraAt(overview.middle, distance, overview.startAngle, overview.seconds);
+    camera.position.set(at.x, at.y, at.z);
+    camera.rotation.set(at.tilt, at.yaw, 0);
+    Models.placeSun(sunFace, at);
   }
 
   // ---------------------------------------------------------------------------
@@ -877,20 +961,23 @@
   function frame(now) {
     const seconds = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
-    if (started) game.update(seconds);
+    if (started && overview === null) game.update(seconds);
 
     // Watchers turn: every drawn thing takes its thing's facing
     for (const group of thingGroups.values()) group.rotation.y = group.userData.thing.facing;
     updateFading(seconds);
     fireworks.update(seconds);
 
-    // Turn, unless a menu is open or the game is paused
-    if (menuOpen === null && !game.paused && started) turn(seconds);
-    if (menuOpen === null && !game.paused && started && touchMode) turnByFingers(seconds);
-    watchTutorialLooking();
+    // Turn, unless a menu is open, the game is paused or the level hasn't started
+    const playing = started && !game.paused && overview === null;
+    if (menuOpen === null && playing) turn(seconds);
+    if (menuOpen === null && playing && touchMode) turnByFingers(seconds);
+    if (overview === null) watchTutorialLooking();
 
-    // Look out from the eyes
-    if (game.player && game.player.eye) {
+    // Look at the level from above before it starts, or out from the eyes
+    if (overview !== null) {
+      turnOverview(seconds);
+    } else if (game.player && game.player.eye) {
       camera.position.set(game.player.eye.x, game.player.eye.y, game.player.eye.z);
       camera.rotation.set(tilt, yaw, 0);
       Models.placeSun(sunFace, game.player.eye);
@@ -909,7 +996,7 @@
     camera.updateMatrixWorld();
 
     // The reticle follows the mouse (and stays on the menu's target while the menu is open)
-    if (game.paused || !started) {
+    if (!playing) {
       showPointedAt(null);
     } else if (menuOpen !== null) {
       showPointedAt(menuTarget);
@@ -1132,6 +1219,12 @@
   // Keys: P pauses, Escape closes a menu, arrows turn
   window.addEventListener("keydown", function (event) {
     if (!started) return;
+
+    // The level turning round: only Escape, to close the level picker (Enter is START's own)
+    if (overview !== null) {
+      if (event.key === "Escape" && menuOpen !== null) closeMenu();
+      return;
+    }
     if (event.key === "p" || event.key === "P") {
       togglePause();
       return;
@@ -1147,7 +1240,7 @@
   // Hiding the tab pauses (like Roblox's Esc menu did); coming back carries on if hiding paused it
   document.addEventListener("visibilitychange", function () {
     if (!started) return;
-    if (document.hidden && !game.paused) {
+    if (document.hidden && !game.paused && overview === null) {
       game.setPaused(true);
       pausedByHiding = true;
       return;
@@ -1160,6 +1253,16 @@
     event.stopPropagation();
     if (started) openLevelPicker();
   });
+
+  // The level turning round: START plays it, Change level opens the picker over it
+  overviewStart.addEventListener("click", function (event) {
+    event.stopPropagation();
+    closeOverview();
+  });
+  $("overview-levels").addEventListener("click", function (event) {
+    event.stopPropagation();
+    openLevelPicker();
+  });
   pauseButton.addEventListener("click", function (event) {
     event.stopPropagation();
     if (started) togglePause();
@@ -1169,7 +1272,7 @@
   document.addEventListener("mousedown", function (event) {
     if (menuOpen === null) return;
     if (menuBox.contains(event.target) || pickerBox.contains(event.target)) return;
-    if (event.target.closest && event.target.closest("button.corner, #levels-button")) return;
+    if (event.target.closest && event.target.closest("button.corner, #levels-button, #overview-levels")) return;
     if (event.target === view || view.contains(event.target)) return;
     closeMenu();
   });
@@ -1212,6 +1315,7 @@
     hitAt: hitAt,
     openLevelPicker: openLevelPicker,
     touchMode: function () { return touchMode; },
+    overview: function () { return overview ? { seconds: overview.seconds, x: camera.position.x, z: camera.position.z } : null; },
     looking: function () { return { yaw: yaw, tilt: tilt }; },
     zoom: function () { return { zoom: zoom, fov: camera.fov }; },
     tutorial: function () { return tutorial ? tutorial.slice() : null; },

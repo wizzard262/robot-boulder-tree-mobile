@@ -20,6 +20,7 @@
 - `node tests/landscape.test.js` (landscape rules; **the Roblox game's eight levels checked against its own numbers** in `tests/fixtures/roblox-levels.json`, kept in the test as `ROBLOX_LEVELS`; every one of the 25 levels has room for its guards)
 - `node tests/levels.test.js` (every level can be won with at least 5 energy to spare, never building more than 8 squares away or on more than 5 boulders, and no square as high as the start is a dead end (`tools/step-check.js`): plays again the route `tools/check-levels.js` found, kept in `tests/fixtures/level-routes.json`; after changing a level, the landscape or the rules, run `node tools/check-levels.js <numbers> --save`)
 - `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the phone's view and pinch zoom)
+- `node tests/overview.test.js` (the camera going round a level before it starts)
 - `node tests/aim.test.js` (a moved aim or a still one; the forgiving aim)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
 - Add words to run only matching tests: `node tests/game.test.js "absorb"`
@@ -40,6 +41,7 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 | `js/sun-image.js` | The sun's picture |
 | `js/sound.js` | The WAV sounds in `sounds/`: the Roblox game's own, plus the beam and win sounds made here |
 | `js/touch.js` | The phone controls' sums, no page: how far a drag turns the view, edge turning, the phone's view and pinch zoom, the middle of the screen |
+| `js/overview.js` | The sums for the camera going round a level before it starts |
 | `js/main.js` | The screen (port of `PlayerView.client.luau`): camera, reticle, menus, level picker, pause, input (mouse and touch) |
 
 ## Rules changed on v7 (2026-12-15, the same in the phone and computer versions; Roblox still has the old ones)
@@ -77,6 +79,7 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - **Guards at a spread of heights** (Steve: "put some lower, some half the height up"): `Levels.spreadGuardSquares` puts each in turn on the free square nearest a share of the height from the lowest flat square to the top (`Levels.GUARD_HEIGHTS`: 0.5, 0.8, 0.55, 0.7, 0.45, 0.85), still spread 6 apart and away from the edge and the Guardian. `Levels.guardSquares` (the highest squares, the Roblox way) is kept for the Roblox test
 - **The top square is the only highest place** (Steve, v12): `Landscape.raiseTop`, called last by `Landscape.forLevel`, lifts the top square one step when any other point of the landscape, sloping squares included, is as high (20 of the 25 levels). A test checks all 25
 - **Three sets of landscape colours** (Steve picked them from twelve, v12): original (yellow and blue), coral (coral and turquoise) and glow (aqua, purple and pink), in `Levels.COLOURS`; each level's `colours` says which, a shuffled mix that is the same every time you play, never two alike in a row, level 1 the original
+- **A level turns round from above before it starts** (Steve, v12): after picking one, and for the next one after a win, until START (or Enter); Change level opens the picker over it. The player's robot has a green arrow and each watcher a red one, the hatching shows, and the game's clock stands still. After being absorbed the level starts straight away, as before. Sums in `js/overview.js`, the rest in `js/main.js` (`openOverview`, `closeOverview`, `turnOverview`)
 - **Every watcher is worth 4** (Steve, v12; the Guardian on the top square was 5). The tutorial says to destroy all the watchers and finish on the highest point
 - Routes for 24 levels were found again after that (`tests/fixtures/level-routes.json`); level 14's landscape didn't change and its old route still wins. Its search takes over 8 minutes, so run levels side by side and leave that one out unless its landscape changes
 - Level 25's seed became 25169 when the guards moved (its start square had become a dead end)

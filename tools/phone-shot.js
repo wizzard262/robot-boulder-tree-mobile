@@ -53,6 +53,29 @@ const PHONE = { width: 844, height: 390 };
     report(look.rows === 25 && !look.squashed && !look.over && !look.twoLines && look.onScreen, what + ": all 25 levels on one line each, none overlapping: " + JSON.stringify(look));
   };
 
+  // The level turning round before it starts: it moves, the game's clock doesn't, the player's robot and the watchers
+  // are there with an arrow each, the buttons are on the screen and nothing of the game's own is
+  const checkOverview = async (where, what) => {
+    const look = () => where.evaluate(() => ({ at: Play.overview(), clock: Play.game.time }));
+    const first = await look();
+    await where.waitForTimeout(700);
+    const later = await look();
+    const turned = !!first.at && !!later.at && Math.hypot(later.at.x - first.at.x, later.at.z - first.at.z) > 5;
+    const shown = await where.evaluate(() => {
+      const start = document.getElementById("overview-start").getBoundingClientRect();
+      let arrows = 0;
+      let bodyShown = false;
+      Play.scene.traverse(item => {
+        if (item.geometry && item.geometry.type === "ConeGeometry" && item.material.type === "MeshBasicMaterial") arrows += 1;
+        if (item.userData.thing && item.userData.thing === Play.game.player.body) bodyShown = item.visible;
+      });
+      const hidden = ["pause-button", "absorb-button", "build-bar", "top-words", "banner", "reticle"].every(id => document.getElementById(id).getClientRects().length === 0);
+      return { title: document.querySelector("#overview .title").textContent, arrows: arrows, wanted: Play.game.watchers.length + 1, bodyShown: bodyShown, startOnScreen: start.width > 0 && start.bottom <= window.innerHeight, hidden: hidden };
+    });
+    const ok = turned && first.clock === later.clock && shown.arrows === shown.wanted && shown.bodyShown && shown.startOnScreen && shown.hidden;
+    report(ok, what + " turns round from above with START, the clock still: " + JSON.stringify(shown));
+  };
+
   // Turns the view until the cross is on a square's ground (not on the thing standing there)
   const aimAtGroundOf = async square => page.evaluate(spot => {
     const ground = Play.game.squareGround(spot.x, spot.z);
@@ -66,6 +89,34 @@ const PHONE = { width: 844, height: 390 };
       if (middle && !middle.thing && middle.tileX === spot.x && middle.tileZ === spot.z) return;
     }
   }, square);
+
+  // A computer (no touch): no thumb buttons, mouse words on the start card; it runs beside the phone's part, in its own window
+  const checkComputer = async () => {
+    const computer = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    const desk = await computer.newPage();
+    desk.on("pageerror", e => errors.push("computer: " + e.message));
+    await desk.goto(file);
+    await desk.waitForTimeout(1500);
+    report(await desk.isVisible("#start ul.mouse-only") && !(await desk.isVisible("#absorb-button")), "on a computer: mouse words and no thumb buttons");
+    await desk.evaluate(() => { Play.game.best = 25; });
+    await desk.click("#play");
+    await desk.waitForTimeout(600);
+    await desk.screenshot({ path: path.join(__dirname, "..", "screenshots", num + "-computer-levels.png") });
+    await checkPickerRows(desk, "level picker after Play on a computer");
+    await desk.setViewportSize({ width: 1000, height: 600 });
+    await desk.waitForTimeout(400);
+    await checkPickerRows(desk, "level picker in a small window");
+    await desk.setViewportSize({ width: 1600, height: 900 });
+    await desk.locator("#picker button").nth(10).click();
+    await desk.waitForTimeout(600);
+    await desk.screenshot({ path: path.join(__dirname, "..", "screenshots", num + "-computer-overview.png") });
+    await checkOverview(desk, "level 11 on a computer");
+    await desk.keyboard.press("Enter");
+    await desk.waitForTimeout(300);
+    report(await desk.evaluate(() => !Play.overview() && Play.game.number === 11), "Enter starts it too");
+    await desk.close();
+  };
+  const computerPart = checkComputer();
 
   // The start card with the touch words
   await page.goto(file);
@@ -304,6 +355,9 @@ const PHONE = { width: 844, height: 390 };
   report((await tutorialStep()).includes("TUTORIAL DONE"), "finishing the tutorial says well done");
   await page.waitForTimeout(8000);
   const levelNow = await page.evaluate(() => Play.game.number);
+  await checkOverview(page, "the next level after a win");
+  await page.tap("#overview-start");
+  await page.waitForTimeout(300);
   report(levelNow === 2 && await page.isVisible("#tutorial"), "level 2 follows, with the well-done words still up for a while (level " + levelNow + ")");
 
   // Pause (top right) shows the touch words and Change level; the level picker fits the short screen
@@ -322,9 +376,32 @@ const PHONE = { width: 844, height: 390 };
   report(oldNames === 0 && lastRow === "25: 7 watchers", "everyone is a watcher, no Overseer or Lookout on the page; the last row says " + lastRow);
   const picker = await page.locator("#picker").boundingBox();
   report(picker && picker.y >= 0 && picker.y + picker.height <= PHONE.height, "level picker opens over the pause and fits the screen");
+  await page.locator("#picker button").nth(10).tap();
+  await page.waitForTimeout(600);
+  await shot("overview");
+  await checkOverview(page, "level 11, just picked,");
+
+  // Change level on it opens the picker again; picking another shows that one
+  await page.tap("#overview-levels");
+  await page.waitForTimeout(300);
   await page.tap("#picker button");
   await page.waitForTimeout(600);
-  report(!(await page.evaluate(() => Play.game.paused)) && !(await page.isVisible("#pause-cover")), "picking a level carries on playing");
+  await checkOverview(page, "level 1, picked instead,");
+  await page.tap("#overview-start");
+  const clockAtStart = await page.evaluate(() => Play.game.time);
+  await page.waitForTimeout(600);
+  const playing = await page.evaluate(before => {
+    let bodyShown = true;
+    let arrows = 0;
+    Play.scene.traverse(item => {
+      if (item.userData.thing && item.userData.thing === Play.game.player.body) bodyShown = item.visible;
+      if (item.geometry && item.geometry.type === "ConeGeometry" && item.material.type === "MeshBasicMaterial") arrows += 1;
+    });
+    const eye = Play.game.player.eye;
+    const inEyes = Math.hypot(Play.camera.position.x - eye.x, Play.camera.position.z - eye.z) < 0.01;
+    return !Play.overview() && !Play.game.paused && Play.game.time > before && !bodyShown && arrows === 0 && inEyes;
+  }, clockAtStart);
+  report(playing && await page.isVisible("#tutorial") && !(await page.isVisible("#pause-cover")), "START goes into the robot and the level plays, no arrows left");
 
   // Held upright: asked to turn sideways
   await page.setViewportSize({ width: 390, height: 844 });
@@ -332,22 +409,8 @@ const PHONE = { width: 844, height: 390 };
   await shot("upright");
   report(await page.isVisible("#turn"), "held upright asks to turn the phone");
 
-  // A computer (no touch): no thumb buttons, mouse words on the start card
-  const computer = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  const desk = await computer.newPage();
-  desk.on("pageerror", e => errors.push("computer: " + e.message));
-  await desk.goto(file);
-  await desk.waitForTimeout(1500);
-  report(await desk.isVisible("#start ul.mouse-only") && !(await desk.isVisible("#absorb-button")), "on a computer: mouse words and no thumb buttons");
-  await desk.evaluate(() => { Play.game.best = 25; });
-  await desk.click("#play");
-  await desk.waitForTimeout(600);
-  await desk.screenshot({ path: path.join(__dirname, "..", "screenshots", num + "-computer-levels.png") });
-  await checkPickerRows(desk, "level picker after Play on a computer");
-  await desk.setViewportSize({ width: 1000, height: 600 });
-  await desk.waitForTimeout(400);
-  await checkPickerRows(desk, "level picker in a small window");
-  await desk.close();
+  // Wait for the computer's part, if it's still going
+  await computerPart;
 
   const wrong = results.filter(ok => !ok).length;
   console.log(results.length - wrong + " OK, " + wrong + " wrong");

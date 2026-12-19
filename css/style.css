@@ -113,6 +113,23 @@ button.corner { position: fixed; top: 8px; right: 8px; width: 90px; height: 28px
 #pause-cover .big { position: absolute; top: 40%; left: 0; right: 0; font-size: 64px; }
 #pause-cover .hint { position: absolute; top: calc(40% + 80px); left: 0; right: 0; font-size: 20px; }
 
+/* The level turning round before it starts: it covers the view, so nothing under it can be pressed, and hides the rest */
+#overview { position: fixed; inset: 0; z-index: 18; display: flex; flex-direction: column; align-items: center; padding: 16px; box-sizing: border-box; font-weight: 800; text-align: center; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
+#overview[hidden] { display: none; }
+#overview .title { font-size: 34px; color: #ffdc3c; }
+#overview .key { display: flex; gap: 20px; margin-top: 4px; font-size: 16px; }
+#overview .key span::before { content: "\25BC"; margin-right: 6px; }
+#overview .key .you::before { color: #50ff78; }
+#overview .key .watcher::before { color: #ff3c3c; }
+#overview .actions { margin-top: auto; display: flex; gap: 12px; align-items: stretch; }
+#overview button { font: 800 18px "Segoe UI", Arial, sans-serif; color: #fff; background: #3c3c6e; border: 0; padding: 10px 20px; min-height: 48px; cursor: pointer; }
+#overview button:hover { background: #50508c; }
+#overview #overview-start { font-size: 24px; color: #141428; background: #e2d65c; padding: 10px 48px; }
+#overview #overview-start:hover { background: #fff07a; }
+/* (!important: the phone's own rules show some of these) */
+body.overview #top-words, body.overview #banner, body.overview #help, body.overview #tutorial, body.overview #zoom-label,
+body.overview button.corner, body.overview #build-bar, body.overview #absorb-button { display: none !important; }
+
 /* The start card */
 .cover { position: fixed; inset: 0; background: rgba(10,10,30,0.55); display: flex; align-items: center; justify-content: center; z-index: 30; }
 .cover[hidden] { display: none; }
@@ -189,6 +206,9 @@ body.touch #help { left: 12px; right: 12px; bottom: 140px; font-size: 12px; }
   /* with the tutorial box up, the energy sits between it and Pause */
   body:has(#tutorial:not([hidden])) #top-words { left: 270px; right: 104px; }
   #banner { font-size: 34px; }
+  #overview { padding: 8px; }
+  #overview .title { font-size: 24px; }
+  #overview .key { font-size: 14px; margin-top: 0; }
   #pause-cover .big { font-size: 44px; }
   #pause-cover .hint { top: calc(40% + 56px); font-size: 16px; }
   .card { padding: 12px 20px; max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box; }

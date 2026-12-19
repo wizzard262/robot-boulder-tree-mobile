@@ -136,3 +136,9 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Shown: twelve sets pictured in the game. Steve picked night glow, coral and the original, at random
 - Built (v12): each level is drawn in one of the three, a shuffled mix with no two alike in a row
 - Assumptions: a level keeps its colours every time you play it; level 1 is the original; the sky, trees and watchers are unchanged
+
+## 19. The level turning round before it starts (2026-12-19)
+
+- Steve: in the pictures we saw the level from above; can we see this rotating when we pick the level, with the watchers and robot on, and a button to start?
+- Built (v12): the level turns slowly, seen from above, with a green arrow over your robot and a red one over each watcher, until START (Enter works too); a Change level button beside it
+- Assumptions: also shown for the next level after a win, but not after being absorbed; the arrows are there because the robot and watchers are tiny from that far; nothing moves or drains until START

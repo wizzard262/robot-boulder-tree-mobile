@@ -26,6 +26,12 @@
 <div id="reticle"><span class="bar across"></span><span class="bar down"></span></div>
 <div id="menu" class="box" hidden></div>
 <div id="picker" class="box" hidden></div>
+<!-- a level just picked, or the next one: it turns slowly, seen from above, until Start -->
+<div id="overview" hidden>
+  <div class="title"></div>
+  <div class="key"><span class="you">You</span><span class="watcher">Watchers</span></div>
+  <div class="actions"><button id="overview-start">START</button><button id="overview-levels">Change level</button></div>
+</div>
 <div id="pause-cover" hidden>
   <div class="big">PAUSED</div>
   <div class="hint mouse-only">Press P or click Carry on (top right)</div>
@@ -111,6 +117,7 @@
 <script src="js/sound.js?v=12"></script>
 <script src="js/aim.js?v=12"></script>
 <script src="js/touch.js?v=12"></script>
+<script src="js/overview.js?v=12"></script>
 <script src="js/main.js?v=12"></script>
 </body>
 </html>

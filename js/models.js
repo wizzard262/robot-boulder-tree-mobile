@@ -68,6 +68,18 @@
   // The landscape
   // ---------------------------------------------------------------------------
 
+  // An arrow pointing down at a thing, to find it by from far above: green for the player, red for a watcher
+  const MARKER_YOU = 0x50ff78;
+  const MARKER_WATCHER = 0xff3c3c;
+  const MARKER_ABOVE = 12;
+  Models.buildMarker = function (thing) {
+    const colour = Rules.Guardian.isWatcher(thing.kind) ? MARKER_WATCHER : MARKER_YOU;
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(3.5, 9, 4), new THREE.MeshBasicMaterial({ color: colour }));
+    arrow.rotation.x = Math.PI;
+    arrow.position.set(thing.foot.x, thing.foot.y + MARKER_ABOVE, thing.foot.z);
+    return arrow;
+  };
+
   // Builds the landscape mesh: flat checkerboard squares, lit or shaded slopes, walls round the edge, the baseplate.
   // colourSet = one of Levels.COLOURS.
   // Returns { mesh, faceTiles } where faceTiles[triangle number] = { x, z, flat } (null for the walls).
