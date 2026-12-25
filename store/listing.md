@@ -5,7 +5,7 @@ Keep the word "Sentinel" out of the title, icon, description and keywords.
 
 | Field | Value |
 |---|---|
-| App name (max 30) | Robot Boulder Tree |
+| App name (max 30) | Robot Boulder Tree: Climb (Steve picked, 2026-12-25; the icon on the phone still says Robot Boulder Tree) |
 | Category | Game → Strategy |
 | Price | Free, no ads, no in-app purchases (for now: see "Making money" in `README.md`) |
 | Privacy policy | https://www.harriercarrier.com/robot-boulder-tree-privacy.html |
