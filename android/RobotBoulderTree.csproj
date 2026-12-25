@@ -12,7 +12,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
 
-    <ApplicationId>com.harriercarrier.robotbouldertree</ApplicationId>
+    <ApplicationId>climb.unseen.robot.strategy</ApplicationId>
     <!-- Bump ApplicationVersion for every Play upload: it must be higher than any version code already on Play -->
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>

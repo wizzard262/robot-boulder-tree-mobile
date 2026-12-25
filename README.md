@@ -14,7 +14,7 @@ A browser game in the style of the 1980s classic *The Sentinel*, ported from our
 
 A .NET Android app (C#), built like Future City Battle: one full-screen WebView over this repo's own `index.html`, `css`, `js` and `sounds`, linked into the app at build time, so a game change only needs a rebuild. The app serves the files at `https://appassets.androidplatform.net/` (`android/GameFiles.cs`) so the `?v=` on the links and local storage work. three.js is a local copy (`js/three.min.js`, r128, MIT) so it works offline.
 
-- Package `com.harriercarrier.robotbouldertree`; store text and pictures in `store/` (`store/listing.md`)
+- Package `climb.unseen.robot.strategy`; store text and pictures in `store/` (`store/listing.md`)
 - Try it on the emulator: `dotnet build android -c Debug -p:EmbedAssembliesIntoApk=true`, then `adb install -r` the `-Signed.apk` from `android/bin/Debug/net10.0-android`
 - Release for Play: bump `ApplicationVersion` in `android/RobotBoulderTree.csproj`, then `powershell -File android/build-release.ps1` (signs with the Harrier Carrier upload key from Key Vault; needs `az login`)
 - Store pictures: `node tools/make-store-art.js --close`, then `python tools/make-icons.py`

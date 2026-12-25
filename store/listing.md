@@ -1,6 +1,6 @@
 # Google Play listing: Robot Boulder Tree
 
-Package `com.harriercarrier.robotbouldertree`. Pictures in this folder: remake with `node tools/make-store-art.js`, then `python tools/make-icons.py`.
+Package `climb.unseen.robot.strategy` (set by Play Console when the app was made, 2026-12-25). Pictures in this folder: remake with `node tools/make-store-art.js`, then `python tools/make-icons.py`.
 Keep the word "Sentinel" out of the title, icon, description and keywords.
 
 | Field | Value |
