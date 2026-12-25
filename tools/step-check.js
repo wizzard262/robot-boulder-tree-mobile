@@ -27,7 +27,7 @@ function apart(a, b) {
 // The level's landscape, as the game builds it
 function landscapeOf(level) {
   const size = Geometry.LANDSCAPE_SIZE;
-  const heights = Landscape.forLevel(size + 1, level.maxHeight, level.seed);
+  const heights = Landscape.forLevel(size + 1, level.maxHeight, level.seed, level.shape);
   return {
     terrain: Geometry.makeTerrain(heights, size),
     flats: Landscape.flatTiles(heights, size, 0, 0),

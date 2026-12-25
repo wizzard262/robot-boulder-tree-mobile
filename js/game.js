@@ -362,17 +362,21 @@
     return false;
   };
 
-  // Picks the player's square: the lowest free one, away from the edge, that can see several higher squares' ground
+  // Picks the player's square: the lowest free one, away from the edge, that can see several higher squares' ground.
+  // On terraced landscapes no square may see higher ground (each terrace hides the one above), so then the lowest
+  // free one away from the edge (v14), and only if there's none of those, the lowest free one anywhere.
   Game.prototype.chooseStartTile = function () {
     let lowestFree = null;
+    let lowestAwayFromEdge = null;
     for (const tile of Scenery.lowestFirst(this.flatTiles)) {
       if (!this.isTakenOrTarget(tile.x, tile.z)) {
         if (lowestFree === null) lowestFree = tile;
         const awayFromEdge = !Scenery.isNearEdge(tile, this.terrain.tileCount, START_EDGE_MARGIN);
+        if (awayFromEdge && lowestAwayFromEdge === null) lowestAwayFromEdge = tile;
         if (awayFromEdge && this.canSeeHigherGround(tile)) return tile;
       }
     }
-    return lowestFree;
+    return lowestAwayFromEdge || lowestFree;
   };
 
   // ---------------------------------------------------------------------------
@@ -835,7 +839,7 @@
     this.setPaused(false);
 
     // The landscape: heights on the tile corners (one more corner than tiles along each side)
-    const cornerHeights = Landscape.forLevel(size + 1, level.maxHeight, level.seed);
+    const cornerHeights = Landscape.forLevel(size + 1, level.maxHeight, level.seed, level.shape);
     this.terrain = Geometry.makeTerrain(cornerHeights, size);
     this.flatTiles = Landscape.flatTiles(cornerHeights, size, 0, 0);
     this.stacks = {};

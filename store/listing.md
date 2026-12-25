@@ -1,0 +1,47 @@
+# Google Play listing: Robot Boulder Tree
+
+Package `com.harriercarrier.robotbouldertree`. Pictures in this folder: remake with `node tools/make-store-art.js`, then `python tools/make-icons.py`.
+Keep the word "Sentinel" out of the title, icon, description and keywords.
+
+| Field | Value |
+|---|---|
+| App name (max 30) | Robot Boulder Tree |
+| Category | Game → Strategy |
+| Price | Free, no ads, no in-app purchases (for now: see "Making money" in `README.md`) |
+| Privacy policy | https://www.harriercarrier.com/robot-boulder-tree-privacy.html |
+| Website | https://www.harriercarrier.com/ |
+| App icon | `icon-512.png` |
+| Feature graphic | `feature-graphic.png` (1024 x 500) |
+| Phone screenshots | `phone-1.png` to `phone-4.png` (1920 x 1080) |
+| Content rating | Everyone: no violence beyond robots absorbing trees, no chat, no data |
+| Data safety | No data collected, no data shared |
+| Ads | No |
+
+## Short description (max 80)
+
+Climb a strange landscape, absorb everything, and never let the watchers see you.
+
+## Full description
+
+You are a robot that can't walk. To climb, you build.
+
+Robot Boulder Tree is a strategy game on a tiled 3D landscape. High on the top square stands a watcher, slowly turning to scan the land. Below him, more watchers guard the hills. Your job: climb to the top without being seen.
+
+HOW IT PLAYS
+• Absorb trees, boulders and robots to gain energy, but only ones whose ground you can see
+• Spend energy to build: a tree, a boulder, or a new robot on top of a pile of boulders
+• Teleport into the new robot, and you're higher up, able to see further
+• Stay out of the striped ground the watchers can see, or hide behind trees. If one sees you, he drains your energy
+• Absorb every watcher, then finish on the highest square
+
+50 LEVELS
+• A tutorial to start, then gentle hills, flat plains, a great mountain in the middle, long valleys, pillar mountains and a spiral path round a peak
+• More watchers, fewer trees and faster turning as you go
+• Every level checked to be winnable
+
+MADE FOR PHONES
+• Drag to look round, hold ABSORB, tap to build
+• Pinch to zoom in on far-off squares
+• Each level turns slowly from above before you start, so you can plan your climb
+
+No ads. No in-app purchases. No data collected. Works offline.

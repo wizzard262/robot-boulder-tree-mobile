@@ -154,3 +154,15 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: change the hatching so it's not just lines one way, but criss-cross
 - Built (v13): the hatching has diagonal stripes both ways, crossing, same colour, thickness and spacing as before
 - Assumptions: phone version only for now; the computer version keeps its one-way stripes
+
+## 22. 50 levels, harder last ten, new landscapes (2026-12-25)
+
+- Steve: increase it to 50 levels, make the last 10 harder than it is now; make a few with more differing landscapes: more mountain in the centre, long valleys, several pillar mountains around the level, one a spiral path around a central mountain, some early ones quite flat
+- Built (v14): levels 26 to 50, shaped landscapes (middle mountain, valleys, pillars, one spiral at level 40) built in terraces so they can be climbed with 5 boulders a step; levels 3 and 4 quite flat; levels 41 to 50 have more watchers (8 and 9), fewer trees, quicker turns and higher tops than level 25. Every level checked winnable with 5+ energy spare and no dead-end squares
+- Assumptions: levels 1 to 25 keep their landscapes except 3 and 4; "pillars" are terraced cones, as a sheer pillar can't be climbed under the 5-boulder rule; the spiral is a groove winding round the mountain's sides
+
+## 23. The Google Play app (2026-12-25)
+
+- Steve: start making it into a Google Play game, in C#, like Future City Battle; the code in this repo; do what you can to set it up for Google Play while he's out
+- Built: `android/` (C# .NET Android, a full-screen WebView over the game's own files), the store text and pictures in `store/`, a privacy page on harriercarrier.com (committed there, not pushed). three.js is now a local copy so the app works offline
+- Not done (needs Steve): creating the app in the Play Console, uploading, the forms (content rating, data safety), and publishing the privacy page

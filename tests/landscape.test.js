@@ -108,9 +108,9 @@ test("ledges add flat squares on hillsides, leave no cliff, and leave the Roblox
   for (const level of Levels.LIST) {
     const plain = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
     const plainFlats = Landscape.flatTiles(plain, SIZE, 0, 0).length;
-    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed);
+    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed, level.shape);
     const flats = Landscape.flatTiles(corners, SIZE, 0, 0).length;
-    check(flats >= plainFlats, "level " + level.number + ": fewer flat squares");
+    check(level.shape || flats >= plainFlats, "level " + level.number + ": fewer flat squares");
     for (let x = 1; x <= SIZE; x++) for (let z = 1; z <= SIZE; z++) {
       check(Math.abs(corners[x][z] - corners[x + 1][z]) <= 3 && Math.abs(corners[x][z] - corners[x][z + 1]) <= 3, "cliff on level " + level.number);
     }
@@ -134,7 +134,7 @@ test("a long even slope gets a ledge within 2 squares of every square", function
 // The top square is the only highest place (Steve): the watcher on it stands above everything else
 test("on every level nowhere else is as high as the top square, sloping squares included", function () {
   for (const level of Levels.LIST) {
-    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed);
+    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed, level.shape);
     const top = Landscape.findTopTile(corners, SIZE);
     for (let x = 1; x <= SIZE + 1; x++) for (let z = 1; z <= SIZE + 1; z++) {
       const ownCorner = (x === top.x || x === top.x + 1) && (z === top.z || z === top.z + 1);
@@ -155,10 +155,56 @@ test("raising the top leaves a landscape alone when its top is already the only 
   check(Landscape.findTopTile(Landscape.raiseTop(flatWithHill([2, 6]), 9), 8).height === 3, "two hills: the top goes up one");
 });
 
+// Shaped landscapes (Steve, 2026-12-25): the same every time, and shaped as named
+function shaped(name, seed) {
+  return Landscape.forLevel(SIZE + 1, 32, seed, name);
+}
+function averageHeight(corners, inside) {
+  let total = 0, count = 0;
+  for (let x = 1; x <= SIZE + 1; x++) for (let z = 1; z <= SIZE + 1; z++) {
+    if (!inside(x, z)) continue;
+    total += corners[x][z];
+    count += 1;
+  }
+  return total / count;
+}
+const fromMiddle = (x, z) => Math.hypot(x - (SIZE + 2) / 2, z - (SIZE + 2) / 2);
+
+test("a shaped landscape is the same every time for the same seed", function () {
+  for (const name of ["central", "valleys", "pillars", "spiral"]) {
+    check(JSON.stringify(shaped(name, 77)) === JSON.stringify(shaped(name, 77)), name);
+  }
+});
+test("the middle mountain and the spiral are much higher in the middle than near the edges", function () {
+  for (const name of ["central", "spiral"]) {
+    const corners = shaped(name, 77);
+    const middle = averageHeight(corners, (x, z) => fromMiddle(x, z) < 5);
+    const edges = averageHeight(corners, (x, z) => fromMiddle(x, z) > 15);
+    check(middle > edges + 12, name + ": middle " + middle.toFixed(1) + ", edges " + edges.toFixed(1));
+  }
+});
+test("the top square of a middle mountain is near the middle", function () {
+  const corners = shaped("central", 77);
+  const top = Landscape.findTopTile(corners, SIZE);
+  check(fromMiddle(top.x, top.z) < 6, top.x + "," + top.z);
+});
+test("an unknown shape is a bug", function () {
+  let refused = false;
+  try { shaped("volcano", 1); } catch (e) { refused = true; }
+  check(refused);
+});
+test("the hills levels are unchanged by the shapes: no shape gives the old landscape", function () {
+  const level = Levels.get(25);
+  const plain = Landscape.generate(SIZE + 1, level.maxHeight, level.seed);
+  Landscape.addLedges(plain, SIZE + 1);
+  Landscape.raiseTop(plain, SIZE + 1);
+  check(JSON.stringify(plain) === JSON.stringify(Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed)));
+});
+
 // Every level of this version builds properly
 Levels.LIST.forEach(function (level) {
   test("level " + level.number + " has room for all its guards", function () {
-    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed);
+    const corners = Landscape.forLevel(SIZE + 1, level.maxHeight, level.seed, level.shape);
     const top = Landscape.findTopTile(corners, SIZE);
     const candidates = Landscape.flatTiles(corners, SIZE, top.x, top.z);
     const guards = Levels.guardSquares(candidates, SIZE, top.x, top.z, level.guards);

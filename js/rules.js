@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 13,
+    NUMBER: 14,
     label: function () {
       return "v" + Version.NUMBER;
     },
@@ -299,8 +299,8 @@
   Levels.LIST = [
     { number: 1, seed: 1234, maxHeight: 14, trees: 0.35, guards: 0, turnSeconds: 30, colours: "original", tutorial: true },
     { number: 2, seed: 2131, maxHeight: 20, trees: 0.30, guards: 0, turnSeconds: 30, colours: "glow" },
-    { number: 3, seed: 3157, maxHeight: 21, trees: 0.27, guards: 0, turnSeconds: 30, colours: "coral" },
-    { number: 4, seed: 4139, maxHeight: 21, trees: 0.26, guards: 0, turnSeconds: 28, colours: "glow" },
+    { number: 3, seed: 3020, maxHeight: 10, trees: 0.27, guards: 0, turnSeconds: 30, colours: "coral" },
+    { number: 4, seed: 4106, maxHeight: 12, trees: 0.26, guards: 0, turnSeconds: 28, colours: "glow" },
     { number: 5, seed: 5106, maxHeight: 22, trees: 0.25, guards: 1, turnSeconds: 30, colours: "original" },
     { number: 6, seed: 6126, maxHeight: 23, trees: 0.23, guards: 1, turnSeconds: 28, colours: "coral" },
     { number: 7, seed: 7196, maxHeight: 23, trees: 0.22, guards: 1, turnSeconds: 26, colours: "original" },
@@ -322,6 +322,31 @@
     { number: 23, seed: 23135, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 19, colours: "original" },
     { number: 24, seed: 24162, maxHeight: 32, trees: 0.10, guards: 6, turnSeconds: 18, colours: "coral" },
     { number: 25, seed: 25169, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16, colours: "glow" },
+    { number: 26, shape: "central", seed: 26001, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16, colours: "original" },
+    { number: 27, shape: "valleys", seed: 27008, maxHeight: 32, trees: 0.08, guards: 6, turnSeconds: 16, colours: "coral" },
+    { number: 28, seed: 28093, maxHeight: 33, trees: 0.08, guards: 6, turnSeconds: 16, colours: "glow" },
+    { number: 29, shape: "pillars", seed: 29085, maxHeight: 33, trees: 0.08, guards: 6, turnSeconds: 16, colours: "coral" },
+    { number: 30, shape: "central", seed: 30014, maxHeight: 33, trees: 0.08, guards: 6, turnSeconds: 16, colours: "original" },
+    { number: 31, shape: "valleys", seed: 31081, maxHeight: 33, trees: 0.08, guards: 6, turnSeconds: 15, colours: "glow" },
+    { number: 32, seed: 32024, maxHeight: 33, trees: 0.08, guards: 6, turnSeconds: 15, colours: "original" },
+    { number: 33, shape: "pillars", seed: 33103, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "coral" },
+    { number: 34, shape: "central", seed: 34072, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "glow" },
+    { number: 35, shape: "valleys", seed: 35067, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "original" },
+    { number: 36, seed: 36014, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "coral" },
+    { number: 37, shape: "pillars", seed: 37004, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "glow" },
+    { number: 38, shape: "central", seed: 38082, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "coral" },
+    { number: 39, shape: "valleys", seed: 39049, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "original" },
+    { number: 40, shape: "spiral", seed: 40014, maxHeight: 34, trees: 0.07, guards: 6, turnSeconds: 15, colours: "glow" },
+    { number: 41, shape: "pillars", seed: 41052, maxHeight: 35, trees: 0.07, guards: 7, turnSeconds: 14, colours: "coral" },
+    { number: 42, seed: 42005, maxHeight: 35, trees: 0.06, guards: 7, turnSeconds: 14, colours: "original" },
+    { number: 43, shape: "valleys", seed: 43060, maxHeight: 35, trees: 0.06, guards: 7, turnSeconds: 13, colours: "glow" },
+    { number: 44, shape: "central", seed: 44075, maxHeight: 35, trees: 0.06, guards: 7, turnSeconds: 13, colours: "original" },
+    { number: 45, shape: "pillars", seed: 45082, maxHeight: 35, trees: 0.06, guards: 7, turnSeconds: 13, colours: "coral" },
+    { number: 46, shape: "valleys", seed: 46078, maxHeight: 36, trees: 0.06, guards: 8, turnSeconds: 12, colours: "glow" },
+    { number: 47, seed: 47080, maxHeight: 36, trees: 0.05, guards: 8, turnSeconds: 12, colours: "coral" },
+    { number: 48, shape: "central", seed: 48051, maxHeight: 36, trees: 0.05, guards: 8, turnSeconds: 12, colours: "original" },
+    { number: 49, shape: "pillars", seed: 49043, maxHeight: 36, trees: 0.05, guards: 8, turnSeconds: 11, colours: "glow" },
+    { number: 50, shape: "valleys", seed: 50024, maxHeight: 36, trees: 0.05, guards: 8, turnSeconds: 11, colours: "coral" },
   ];
   Levels.COUNT = Levels.LIST.length;
 

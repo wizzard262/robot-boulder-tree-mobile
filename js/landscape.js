@@ -161,7 +161,9 @@
   }
 
   // Lifts any point that sits too far below a neighbour, until no slope is steeper than allowed
-  function limitSteepness(heights, size) {
+  // (maxStep: the most steps between neighbours; the usual MAX_STEP_BETWEEN_NEIGHBOURS if not given)
+  function limitSteepness(heights, size, maxStep) {
+    const steepest = maxStep === undefined ? MAX_STEP_BETWEEN_NEIGHBOURS : maxStep;
     let changed = true;
 
     // Keep going over the map until a full pass changes nothing
@@ -177,7 +179,7 @@
           if (z < size) highestNeighbour = Math.max(highestNeighbour, heights[x][z + 1]);
 
           // Too far below it: lift this point up to the limit
-          const lowestAllowed = highestNeighbour - MAX_STEP_BETWEEN_NEIGHBOURS;
+          const lowestAllowed = highestNeighbour - steepest;
           if (heights[x][z] < lowestAllowed) {
             heights[x][z] = lowestAllowed;
             changed = true;
@@ -244,8 +246,8 @@
 
   // Adds ledges: for each tile, row by row, with no flat tile near it, its corners are all lifted to its highest
   // corner, so it becomes a flat ledge on the hillside; then any cliff that made is smoothed out as usual.
-  // size = corners along each side (as for generate). Changes heights in place and returns it.
-  Landscape.addLedges = function (heights, size, gap) {
+  // size = corners along each side (as for generate); maxStep as for limitSteepness. Changes heights in place, returns it.
+  Landscape.addLedges = function (heights, size, gap, maxStep) {
     const tileCount = size - 1;
     const reach = gap === undefined ? Landscape.LEDGE_GAP : gap;
 
@@ -262,7 +264,7 @@
     }
 
     // Lifting corners can make a cliff next to a ledge: smooth those out
-    limitSteepness(heights, size);
+    limitSteepness(heights, size, maxStep);
     return heights;
   };
 
@@ -285,7 +287,7 @@
 
   // Makes the top square the only highest place (Steve, 2026-12-19: no other square may be as high as the watcher's
   // top square): if anywhere else is as high, the top square goes up one step. Changes heights in place, returns it.
-  Landscape.raiseTop = function (heights, size) {
+  Landscape.raiseTop = function (heights, size, maxStep) {
     // The square the target goes on, and whether anything else is as high
     const top = Landscape.findTopTile(heights, size - 1);
     if (!topHasEqual(heights, size, top)) return heights;
@@ -298,15 +300,153 @@
     heights[top.x + 1][top.z + 1] = raised;
 
     // A neighbour may now be too far below it: smooth that out
+    limitSteepness(heights, size, maxStep);
+    return heights;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Shaped landscapes (phone version, 2026-12-25; Steve: "a mountain in the centre, long valleys, several pillar
+  // mountains around the level, one a spiral path round a central mountain"). Each shape gives every point a
+  // height share from 0 (lowest) to 1 (highest); the random hills are laid over it, smaller, so no two look alike.
+  // u and v run from 0 to 1 across the map; pick() gives the shape's own random numbers for this level.
+  // ---------------------------------------------------------------------------
+
+  // How much of the height the shape takes; the random hills on top get the rest
+  Landscape.SHAPE_SHARE = { central: 0.8, valleys: 0.6, pillars: 0.7, spiral: 0.85 };
+
+  // How close together the ledges are on each shape: the steep ones get a ledge on every other square, so no step
+  // up is too tall for 5 boulders (the gentle middle mountain keeps the usual gap)
+  Landscape.SHAPE_LEDGE_GAP = { central: 2, valleys: 2, pillars: 2, spiral: 2 };
+
+  // Shaped landscapes rise in terraces this many steps apart: wide flat shelves with a short slope up to the next,
+  // so there's always somewhere to stand and no step up needs more than 5 boulders
+  Landscape.TERRACE_STEPS = 4;
+
+  // Eases from 0 to 1 as t goes from 0 to 1, flat at both ends
+  function smoothStep(t) {
+    const clamped = clamp(t, 0, 1);
+    return clamped * clamped * (3 - 2 * clamped);
+  }
+
+  // How far a point is from the middle of the map, where 0.5 is the middle of an edge
+  function fromMiddle(u, v) {
+    return Math.sqrt((u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5));
+  }
+
+  // One big mountain in the middle, its sides easing out into lowland near the edges
+  function centralShare(u, v) {
+    const distance = fromMiddle(u, v) / 0.5;
+    return 1 - smoothStep(distance);
+  }
+
+  // Long valleys between long ridges, running right across the map at a slant, winding a little
+  function makeValleys(pick) {
+    const angle = pick() * Math.PI;
+    const wind = pick() * Math.PI * 2;
+    const across = Math.cos(angle);
+    const along = Math.sin(angle);
+    return function (u, v) {
+      // How far along the valleys and how far across them the point is
+      const alongIt = u * along - v * across;
+      const acrossIt = u * across + v * along;
+
+      // One and a half waves of valley and ridge across the map, each bending gently along its length
+      const bend = 0.05 * Math.sin(alongIt * Math.PI * 2.4 + wind);
+      const wave = (acrossIt + bend) * 1.5;
+
+      // How far up from the valley floor (0) to the ridge's crest (1), the sides rising evenly
+      return 1 - Math.abs(2 * (wave - Math.floor(wave)) - 1);
+    };
+  }
+
+  // Several pillar mountains spread round the map, the first one the tallest
+  const PILLAR_CROWN = 0.2;
+  function makePillars(pick) {
+    const pillars = [];
+    let tries = 0;
+
+    // For each pillar: a spot well away from the edge and from the others, a height and a width
+    while (pillars.length < 5 && tries < 400) {
+      tries += 1;
+      const spot = { u: 0.15 + pick() * 0.7, v: 0.15 + pick() * 0.7 };
+      const crowded = pillars.some(function (other) { return Math.hypot(other.u - spot.u, other.v - spot.v) < 0.3; });
+      if (crowded) continue;
+      spot.height = pillars.length === 0 ? 1 : 0.5 + pick() * 0.3;
+      spot.radius = 0.3 + pick() * 0.06;
+      pillars.push(spot);
+    }
+
+    // The point's share: the highest pillar slope it sits on, the sides rising evenly to a small flat crown
+    return function (u, v) {
+      let share = 0;
+      for (const pillar of pillars) {
+        // A small flat crown on top (the inner fifth), so the last step up is never too tall
+        const distance = Math.hypot(u - pillar.u, v - pillar.v) / pillar.radius;
+        const below = clamp((1 - distance) / (1 - PILLAR_CROWN), 0, 1);
+        share = Math.max(share, pillar.height * below);
+      }
+      return share;
+    };
+  }
+
+  // A path spiralling up round a central mountain: a groove winds round and round the mountain's sides from the
+  // lowland to the summit, with a raised bank on its outer side all the way, so the way up goes round and round
+  Landscape.SPIRAL_TURNS = 2;
+  function makeSpiral(pick) {
+    const twist = pick();
+    return function (u, v) {
+      // The mountain itself, as for the middle mountain
+      const distance = fromMiddle(u, v) / 0.5;
+      const mountain = 1 - smoothStep(distance);
+
+      // Where the point is round the spiral: 0 in the groove, rising to 1 on the bank between two turns of it
+      const round = Math.atan2(v - 0.5, u - 0.5) / (Math.PI * 2);
+      const along = round + twist - distance * Landscape.SPIRAL_TURNS;
+      const bank = 0.5 - 0.5 * Math.cos((along - Math.floor(along)) * Math.PI * 2);
+
+      // The groove is cut a third of the way down into the mountain
+      return mountain * (1 - 0.35 * (1 - bank));
+    };
+  }
+
+  // The shape's function for a level, from its name; an unknown name is a bug
+  function shapeFor(name, pick) {
+    if (name === "central") return centralShare;
+    if (name === "valleys") return makeValleys(pick);
+    if (name === "pillars") return makePillars(pick);
+    if (name === "spiral") return makeSpiral(pick);
+    throw new Error("Unknown landscape shape: " + name);
+  }
+
+  // A shaped landscape: the shape's heights plus smaller random hills, then flat tops and no cliffs, as generate does
+  Landscape.generateShaped = function (size, maxHeight, seed, shapeName) {
+    const share = Landscape.SHAPE_SHARE[shapeName];
+    const shape = shapeFor(shapeName, makeRandom(seed + 7919));
+    const hills = Landscape.generate(size, Math.round(maxHeight * (1 - share)), seed);
+
+    // For each point: the shape's height, plus the hills, kept within the level's height
+    const heights = [];
+    for (let x = 1; x <= size; x++) {
+      heights[x] = [];
+      for (let z = 1; z <= size; z++) {
+        const u = (x - 1) / (size - 1);
+        const v = (z - 1) / (size - 1);
+        const shaped = Math.floor(shape(u, v) * maxHeight * share + 0.5);
+        const terrace = Math.floor((shaped + hills[x][z]) / Landscape.TERRACE_STEPS) * Landscape.TERRACE_STEPS;
+        heights[x][z] = clamp(terrace, 0, maxHeight);
+      }
+    }
+    flattenPeaks(heights, size);
     limitSteepness(heights, size);
     return heights;
   };
 
-  // The phone version's landscape for a level: the Roblox game's landscape, plus ledges to step up on, with the top
-  // square higher than everywhere else
-  Landscape.forLevel = function (size, maxHeight, seed) {
-    const heights = Landscape.generate(size, maxHeight, seed);
-    Landscape.addLedges(heights, size);
+  // The phone version's landscape for a level: the Roblox game's landscape (or a shaped one), plus ledges to step
+  // up on, with the top square higher than everywhere else
+  Landscape.forLevel = function (size, maxHeight, seed, shapeName) {
+    const heights = shapeName ? Landscape.generateShaped(size, maxHeight, seed, shapeName) : Landscape.generate(size, maxHeight, seed);
+    const ledgeGap = shapeName ? Landscape.SHAPE_LEDGE_GAP[shapeName] : Landscape.LEDGE_GAP;
+    Landscape.addLedges(heights, size, ledgeGap);
     return Landscape.raiseTop(heights, size);
   };
 

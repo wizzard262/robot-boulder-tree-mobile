@@ -27,7 +27,7 @@
 
 ## Layout
 
-Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so it runs straight from the file; three.js r128 from cdnjs.
+Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so it runs straight from the file; three.js r128 is a local copy in `js/three.min.js` (was cdnjs until v14, changed so the Google Play app works offline). The Google Play app is in `android/` (see README)
 
 | File | What |
 |---|---|
@@ -113,6 +113,13 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
 - v5: **Zoom** (replaces v4's magnifier, which didn't work well): a phone's view is **45°** tall (a computer's 70°), so far-off squares are bigger; **two fingers pinch** to zoom in up to 4× more and back out ("ZOOM ×n" under Pause while zoomed). A finger left from a pinch doesn't turn; edge turning slows down while zoomed
 - Play goes full screen and locks sideways where the browser allows (not on an iPhone); held upright, a cover asks to turn the phone
 - A real mouse moving turns the touch controls off again (laptops with touch screens)
+
+## 50 levels and shaped landscapes (v14, 2026-12-25)
+
+- Steve: 50 levels, the last 10 harder than level 25 was; some landscapes with a mountain in the middle, long valleys, several pillar mountains, one a spiral path round a central mountain, some early ones quite flat
+- A level can have `shape` (`central`, `valleys`, `pillars`, `spiral`) in `Levels.LIST`: `Landscape.generateShaped` lays the shape (a 0 to 1 height share per point) under smaller random hills, then rounds the heights down to **terraces 4 steps apart** (`Landscape.TERRACE_STEPS`). The terraces are what make shaped levels climbable: smooth steep shapes left steps too tall for 5 boulders, or brows you couldn't see over. Levels without a shape are the old hills, unchanged
+- Levels 3 and 4 are now quite flat (max height 10 and 12); 26 to 40 are as hard as 25 was, with mixed shapes; 41 to 50 have 7 or 8 guards, fewer trees (0.07 to 0.05), quicker turns (14 to 11 seconds), higher tops (35 to 36); 40 is the spiral
+- New levels' seeds come from `node tools/find-level.js <level>`: tries 150 seeds, keeps those passing the step check with room for the guards, plays the longest climbs first, and prints the first won with 5+ spare. Then `node tools/check-levels.js <level> --save`
 
 ## Next
 

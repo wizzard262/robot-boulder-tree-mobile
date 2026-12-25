@@ -145,21 +145,21 @@ test("the words on screen never say Overseer, Lookout or Guardian", function () 
 });
 
 // ---- Levels
-test("25 levels, numbered in order", function () {
-  check(Levels.COUNT === 25, String(Levels.COUNT));
+test("50 levels, numbered in order", function () {
+  check(Levels.COUNT === 50, String(Levels.COUNT));
   Levels.LIST.forEach((level, i) => check(level.number === i + 1, "level " + i));
 });
-test("only level 1 is the tutorial, and it is the gentlest: lowest hills, most trees, no guards", function () {
+test("only level 1 is the tutorial, and it is the gentlest: most trees, no guards", function () {
   check(Levels.get(1).tutorial === true && Levels.LIST.filter(l => l.tutorial).length === 1);
   const first = Levels.get(1);
-  check(Levels.LIST.every(l => l === first || (l.maxHeight > first.maxHeight && l.trees < first.trees)), "gentlest");
+  check(Levels.LIST.every(l => l === first || l.trees < first.trees), "gentlest");
   check(first.guards === 0);
 });
-test("from level 2 on, each level is as hard or harder: as high, as few trees, as many guards, turning as often", function () {
+// The landscapes' heights vary (levels 3 and 4 are quite flat, Steve 2026-12-25), so only these must never ease off
+test("from level 2 on, each level is as hard or harder: as few trees, as many guards, turning as often", function () {
   for (let n = 3; n <= Levels.COUNT; n++) {
     const before = Levels.get(n - 1);
     const now = Levels.get(n);
-    check(now.maxHeight >= before.maxHeight, "height at " + n);
     check(now.trees <= before.trees, "trees at " + n);
     check(now.guards >= before.guards, "guards at " + n);
     check(now.guards > before.guards || now.turnSeconds <= before.turnSeconds, "turn time at " + n);
@@ -169,6 +169,21 @@ test("the last level is much harder than level 2", function () {
   const easy = Levels.get(2);
   const hard = Levels.get(Levels.COUNT);
   check(hard.maxHeight > easy.maxHeight && hard.trees < easy.trees && hard.guards >= 5 && hard.turnSeconds < easy.turnSeconds);
+});
+test("the last ten levels are harder than level 25 was: more watchers, fewer trees, quicker to turn, higher", function () {
+  const old = Levels.get(25);
+  for (let n = 41; n <= 50; n++) {
+    const level = Levels.get(n);
+    check(level.guards > old.guards && level.trees < old.trees && level.turnSeconds < old.turnSeconds && level.maxHeight > old.maxHeight, "level " + n);
+  }
+});
+test("levels 3 and 4 are quite flat", function () {
+  check(Levels.get(3).maxHeight <= 12 && Levels.get(4).maxHeight <= 12);
+});
+test("the shaped landscapes: a middle mountain, valleys, pillars, and one spiral", function () {
+  const shapes = Levels.LIST.map(level => level.shape).filter(Boolean);
+  for (const name of ["central", "valleys", "pillars"]) check(shapes.filter(s => s === name).length >= 3, name);
+  check(shapes.filter(s => s === "spiral").length === 1, "one spiral");
 });
 test("every level has its landscape colours: all three sets used, never the same twice in a row", function () {
   const names = Levels.LIST.map(level => level.colours);
@@ -182,7 +197,7 @@ test("every level has a different seed", function () {
   check(seeds.size === Levels.COUNT);
 });
 test("the next level follows on, and there is none after the last", function () {
-  check(Levels.nextAfter(1) === 2 && Levels.nextAfter(24) === 25 && Levels.nextAfter(25) === null);
+  check(Levels.nextAfter(1) === 2 && Levels.nextAfter(25) === 26 && Levels.nextAfter(49) === 50 && Levels.nextAfter(50) === null);
 });
 test("the level picker counts the watchers on each level", function () {
   check(Levels.listing(1) === "01: 1 watcher (tutorial)", Levels.listing(1));
@@ -190,13 +205,14 @@ test("the level picker counts the watchers on each level", function () {
   check(Levels.listing(5) === "05: 2 watchers", Levels.listing(5));
   check(Levels.listing(10) === "10: 3 watchers", Levels.listing(10));
   check(Levels.listing(25) === "25: 7 watchers", Levels.listing(25));
+  check(Levels.listing(50) === "50: 9 watchers", Levels.listing(50));
 });
 
 test("the level titles name the tutorial and count the watchers", function () {
-  check(Levels.title(1) === "LEVEL 1 OF 25: TUTORIAL", Levels.title(1));
-  check(Levels.title(2) === "LEVEL 2 OF 25: 1 WATCHER", Levels.title(2));
-  check(Levels.title(5) === "LEVEL 5 OF 25: 2 WATCHERS", Levels.title(5));
-  check(Levels.title(25) === "LEVEL 25 OF 25: 7 WATCHERS", Levels.title(25));
+  check(Levels.title(1) === "LEVEL 1 OF 50: TUTORIAL", Levels.title(1));
+  check(Levels.title(2) === "LEVEL 2 OF 50: 1 WATCHER", Levels.title(2));
+  check(Levels.title(5) === "LEVEL 5 OF 50: 2 WATCHERS", Levels.title(5));
+  check(Levels.title(50) === "LEVEL 50 OF 50: 9 WATCHERS", Levels.title(50));
 });
 
 // ---- Tutorial
@@ -257,11 +273,11 @@ test("the game clock stands still while paused, and pauses add up", function () 
 
 // ---- Progress
 test("nothing saved, or anything odd, means level 1; a saved level comes back (as a number or text)", function () {
-  check(Progress.fromSaved(null) === 1 && Progress.fromSaved(0) === 1 && Progress.fromSaved(26) === 1 && Progress.fromSaved(2.5) === 1 && Progress.fromSaved("x") === 1);
+  check(Progress.fromSaved(null) === 1 && Progress.fromSaved(0) === 1 && Progress.fromSaved(51) === 1 && Progress.fromSaved(2.5) === 1 && Progress.fromSaved("x") === 1);
   check(Progress.fromSaved(5) === 5 && Progress.fromSaved("5") === 5);
 });
 test("reaching a level only ever raises the best; any level up to it can be picked", function () {
-  check(Progress.afterReaching(1, 2) === 2 && Progress.afterReaching(5, 3) === 5 && Progress.afterReaching(25, 26) === 25);
+  check(Progress.afterReaching(1, 2) === 2 && Progress.afterReaching(5, 3) === 5 && Progress.afterReaching(50, 51) === 50);
   check(Progress.canPick(4, 4) && !Progress.canPick(4, 5) && !Progress.canPick(4, 0) && !Progress.canPick(4, "2"));
   check(Progress.choices(3).join(",") === "1,2,3");
 });
