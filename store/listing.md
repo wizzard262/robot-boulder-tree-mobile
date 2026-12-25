@@ -5,7 +5,7 @@ Keep the word "Sentinel" out of the title, icon, description and keywords.
 
 | Field | Value |
 |---|---|
-| App name (max 30) | Robot Boulder Tree: Climb (Steve picked, 2026-12-25; the icon on the phone still says Robot Boulder Tree) |
+| App name (max 30) | Climb Unseen: Robot Strategy (Steve picked, 2026-12-25, from Unseen Summit, Absorb & Climb and Robot Boulder Tree: Climb; no other game found with the name. The icon on the phone still says Robot Boulder Tree) |
 | Category | Game → Strategy |
 | Price | Free, no ads, no in-app purchases for now (making money not decided yet: maybe a one-off unlock for levels 26 to 50) |
 | Privacy policy | https://www.harriercarrier.com/robot-boulder-tree-privacy.html |
