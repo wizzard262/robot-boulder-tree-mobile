@@ -142,3 +142,15 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: in the pictures we saw the level from above; can we see this rotating when we pick the level, with the watchers and robot on, and a button to start?
 - Built (v12): the level turns slowly, seen from above, with a green arrow over your robot and a red one over each watcher, until START (Enter works too); a Change level button beside it
 - Assumptions: also shown for the next level after a win, but not after being absorbed; the arrows are there because the robot and watchers are tiny from that far; nothing moves or drains until START
+
+## 20. Seen by a watcher, but no buzz and no energy lost (2026-12-25)
+
+- Steve: on his phone, "A WATCHER SEES YOU!" came up, but there was no sound and no energy lost. Other sounds play
+- Checked: the game's rules in random play on every level (the warning never stayed up over 2 seconds without energy going), and the real page on a computer and as a phone: the warning, the buzz and 1 energy every 2 seconds all work
+- Not changed yet: by design a watcher takes energy only if he still sees you 2 seconds after spotting you, so hiding, teleporting or a tree landing in the way in that time costs nothing. Waiting for Steve to say which level and what he was doing when it happens again
+
+## 21. Criss-cross hatching (2026-12-25)
+
+- Steve: change the hatching so it's not just lines one way, but criss-cross
+- Built (v13): the hatching has diagonal stripes both ways, crossing, same colour, thickness and spacing as before
+- Assumptions: phone version only for now; the computer version keeps its one-way stripes

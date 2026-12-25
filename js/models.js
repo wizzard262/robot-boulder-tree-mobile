@@ -150,7 +150,20 @@
   // The hatching (where the watchers look)
   // ---------------------------------------------------------------------------
 
-  // The hatch picture: dark diagonal stripes on a see-through background, tiling without a join
+  // How thick each hatch stripe is, as a share of the gap from one stripe to the next
+  const HATCH_STRIPE = 0.3;
+
+  // True if this pixel of the hatch picture is on a stripe: diagonal stripes both ways, so they cross (a criss-cross)
+  function onHatchStripe(row, column, size, gap) {
+    // Distance along each diagonal, as a share of the gap (size is added so the second sum never goes below 0)
+    const oneWay = ((row + column) % gap) / gap;
+    const otherWay = ((row - column + size) % gap) / gap;
+
+    // On a stripe going either way
+    return oneWay < HATCH_STRIPE || otherWay < HATCH_STRIPE;
+  }
+
+  // The hatch picture: dark criss-cross stripes on a see-through background, tiling without a join
   function hatchTexture() {
     const size = 64;
     const canvas = document.createElement("canvas");
@@ -161,8 +174,7 @@
     const gap = size / 2;
     for (let row = 0; row < size; row++) {
       for (let column = 0; column < size; column++) {
-        const along = ((row + column) % gap) / gap;
-        if (along < 0.3) {
+        if (onHatchStripe(row, column, size, gap)) {
           const i = (row * size + column) * 4;
           image.data[i] = 10; image.data[i + 1] = 10; image.data[i + 2] = 20; image.data[i + 3] = 210;
         }

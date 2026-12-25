@@ -7,7 +7,7 @@
   // Version: shown small in the bottom-right corner. Add 1 with every change that goes live.
   // ---------------------------------------------------------------------------
   const Version = {
-    NUMBER: 12,
+    NUMBER: 13,
     label: function () {
       return "v" + Version.NUMBER;
     },
