@@ -51,6 +51,14 @@ First release: 50 levels, from a gentle tutorial to mountains with nine watchers
 
 ## YouTube
 
+On the **harrier carrier** channel, all three videos in their own playlist (Steve, 2026-12-26). Playlist and videos stay Unlisted until the game is out, then Public.
+
+Playlist title:
+
+```
+Climb Unseen: Robot Strategy
+```
+
 ### Trailer: `videos/climb-unseen-trailer.mp4` (39 seconds, 1920 x 1080)
 
 Title:
