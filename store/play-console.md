@@ -68,6 +68,16 @@ Playlist title:
 Climb Unseen: Robot Strategy
 ```
 
+Playlist description:
+
+```
+You are a robot that can't walk. To climb, you build.
+
+Videos from Climb Unseen: Robot Strategy, a strategy game about climbing a strange landscape without being seen. Absorb trees and boulders for energy, stack boulders, teleport into a new robot higher up, and absorb every watcher on the way to the summit. 50 levels, and it plays offline.
+
+https://www.harriercarrier.com/
+```
+
 ### Trailer: `videos/climb-unseen-trailer.mp4` (39 seconds, 1920 x 1080)
 
 Title:
