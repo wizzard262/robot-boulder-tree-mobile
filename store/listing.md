@@ -1,6 +1,7 @@
 # Google Play listing: Robot Boulder Tree
 
-Package `climb.unseen.robot.strategy` (set by Play Console when the app was made, 2026-12-25). Pictures in this folder: remake with `node tools/make-store-art.js`, then `python tools/make-icons.py`.
+Package `climb.unseen.robot.strategy` (set by Play Console when the app was made, 2026-12-25). Pictures in this folder: remake the icon and feature graphic with `node tools/make-store-art.js --close`, then `python tools/make-icons.py`; the screenshots with `node tools/make-screenshots.js`; the videos with `python tools/make-music.py`, then `node tools/make-videos.js`.
+The forms (content rating, data safety and the rest), the release and the YouTube text: [play-console.md](play-console.md).
 Keep the word "Sentinel" out of the title, icon, description and keywords.
 
 | Field | Value |
@@ -12,14 +13,17 @@ Keep the word "Sentinel" out of the title, icon, description and keywords.
 | Website | https://www.harriercarrier.com/ |
 | App icon | `icon-512.png` |
 | Feature graphic | `feature-graphic.png` (1024 x 500) |
-| Phone screenshots | `phone-1.png` to `phone-4.png` (1920 x 1080) |
+| Phone screenshots | `phone-1.png` to `phone-8.png` (1920 x 1080) |
+| 7-inch tablet screenshots | `tablet7-1.png` to `tablet7-8.png` (1920 x 1080) |
+| 10-inch tablet screenshots | `tablet10-1.png` to `tablet10-8.png` (2560 x 1440) |
+| Preview video | `videos/climb-unseen-trailer.mp4`: goes on YouTube first, then its YouTube address goes in the listing |
 | Content rating | Everyone: no violence beyond robots absorbing trees, no chat, no data |
 | Data safety | No data collected, no data shared |
 | Ads | No |
 
 ## Short description (max 80)
 
-Climb a strange landscape, absorb everything, and never let the watchers see you.
+Climb a strange landscape, absorb everything, and never let a watcher see you.
 
 ## Full description
 

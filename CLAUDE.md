@@ -22,6 +22,7 @@
 - `node tests/touch.test.js` (phone controls' sums: drag to look, the tilt limit, the reticle in the middle, edge turning, the phone's view and pinch zoom)
 - `node tests/overview.test.js` (the camera going round a level before it starts)
 - `node tests/aim.test.js` (a moved aim or a still one; the forgiving aim)
+- `node tests/store.test.js` (the Google Play pictures, words and videos are there and fit Play's limits)
 - `node tests/game.test.js` (sight lines, absorbing, making, moving, the watchers draining, hatching, cover, turning, pause, winning, level picker, the sleeping Guardian on the tutorial, turn times). Most tests play level 2 (`PLAIN`), the old level 1
 - Add words to run only matching tests: `node tests/game.test.js "absorb"`
 

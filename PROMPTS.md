@@ -166,3 +166,9 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: start making it into a Google Play game, in C#, like Future City Battle; the code in this repo; do what you can to set it up for Google Play while he's out
 - Built: `android/` (C# .NET Android, a full-screen WebView over the game's own files), the store text and pictures in `store/`, a privacy page on harriercarrier.com (committed there, not pushed). three.js is now a local copy so the app works offline
 - Not done (needs Steve): creating the app in the Play Console, uploading, the forms (content rating, data safety), and publishing the privacy page
+
+## 24. Everything needed to publish on Google Play (2026-12-26)
+
+- Steve: publish the game fully, and make some screenshots and some videos; get all the resources needed ready and put them into the repo
+- Made: 8 phone and 16 tablet screenshots, a feature graphic with the store name, a trailer, an upright short and a full play of level 9 (all filmed from the real game), our own trailer music, and `store/play-console.md` with the form answers, release notes and YouTube text
+- Assumptions: the store pictures and videos say CLIMB UNSEEN (the store name) while the game itself still says Robot Boulder Tree; the videos don't mention price or ads, as making money isn't decided

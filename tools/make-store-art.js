@@ -2,7 +2,7 @@
 //   node tools/make-store-art.js [--close]
 //   icon-source.png   a close look at a watcher on his top square (python tools/make-icons.py turns it into the app icons)
 //   feature-graphic.png  1024 x 500, a level seen from above with the name across it
-//   phone-1.png to phone-4.png  1920 x 1080, the game as played on a phone held sideways
+// The phone and tablet pictures are made by tools/make-screenshots.js
 // It borrows Playwright from ..\harrier-carrier-playwright-tests
 const path = require("path");
 const { chromium } = require(path.join(__dirname, "..", "..", "harrier-carrier-playwright-tests", "node_modules", "playwright"));
@@ -82,25 +82,6 @@ async function standNearTop(page, nearest, farthest) {
   if (button) await button.click();
   await featurePage.waitForTimeout(4000);
   await featurePage.screenshot({ path: path.join(STORE, "feature-source.png") });
-
-  // The phone pictures: as played, sideways, at full HD
-  const phone = await openGame(browser, 1920, 1080, true);
-  const shots = [
-    { level: 2, name: "phone-1" },
-    { level: 26, name: "phone-2" },
-    { level: 29, name: "phone-3" },
-    { level: 40, name: "phone-4" },
-  ];
-  for (const shot of shots) {
-    await playLevel(phone, shot.level);
-    // Look at the top square, where the watcher stands
-    await phone.evaluate(() => {
-      const g = Play.game;
-      Play.lookAt({ x: g.target.top.x, y: g.target.top.y + 3, z: g.target.top.z });
-    });
-    await phone.waitForTimeout(1200);
-    await phone.screenshot({ path: path.join(STORE, shot.name + ".png") });
-  }
 
   console.log("Saved in " + STORE);
   if (closeAtEnd) await browser.close();

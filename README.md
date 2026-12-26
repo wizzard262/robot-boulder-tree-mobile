@@ -8,7 +8,7 @@ A browser game in the style of the 1980s classic *The Sentinel*, ported from our
 - 50 levels from easy to hard; level 1 is a tutorial with its one watcher asleep. Landscapes: rolling hills, quite flat plains (3 and 4), a great middle mountain, long valleys, pillar mountains and a spiral path round a peak (40)
 - On a phone (held sideways): drag the landscape to look round, hold **ABSORB** to absorb what's under the cross, tap **TREE**, **ROCK** or **ROBOT** to make one there, **TELEPORT** to move into the robot on it. Pinch with two fingers to zoom in on far-off squares. **Pause** (top right) lets you change level
 - Hold the left button on a thing, or its square, to absorb it (you must see its ground); right click to make a tree, boulder or robot, or to move into a robot; screen edges or arrow keys to turn; P to pause
-- Tests: `node tests/rules.test.js`, `node tests/landscape.test.js`, `node tests/game.test.js`, `node tests/touch.test.js`, `node tests/aim.test.js`, `node tests/levels.test.js`, `node tests/overview.test.js`
+- Tests: `node tests/rules.test.js`, `node tests/landscape.test.js`, `node tests/game.test.js`, `node tests/touch.test.js`, `node tests/aim.test.js`, `node tests/levels.test.js`, `node tests/overview.test.js`, `node tests/store.test.js`
 
 ## Google Play app (`android/`)
 
@@ -17,4 +17,5 @@ A .NET Android app (C#), built like Future City Battle: one full-screen WebView 
 - Package `climb.unseen.robot.strategy`; store text and pictures in `store/` (`store/listing.md`)
 - Try it on the emulator: `dotnet build android -c Debug -p:EmbedAssembliesIntoApk=true`, then `adb install -r` the `-Signed.apk` from `android/bin/Debug/net10.0-android`
 - Release for Play: bump `ApplicationVersion` in `android/RobotBoulderTree.csproj`, then `powershell -File android/build-release.ps1` (signs with the Harrier Carrier upload key from Key Vault; needs `az login`)
-- Store pictures: `node tools/make-store-art.js --close`, then `python tools/make-icons.py`
+- Store pictures and videos are in `store/` and `store/videos/`; how to remake each is at the top of `store/listing.md`. The Play Console answers and YouTube text are in `store/play-console.md`
+- The screenshots and videos are filmed from the real game (`tools/film-kit.js`, `tools/film-page.js`): a pretend clock gives exact video frames, and a pretend player follows a winning route (`tools/film-routes.json`) with the real buttons and rules. Needs Playwright (from `..\harrier-carrier-playwright-tests`) and `python -m pip install --user imageio-ffmpeg`

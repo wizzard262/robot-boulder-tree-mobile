@@ -1,0 +1,94 @@
+# Climb Unseen: Play Console answers, release and YouTube text
+
+The listing's own words and pictures are in [listing.md](listing.md). Play Console's questions change now and then: if one isn't here, the facts to answer from are "no data leaves the phone, no permissions, no ads, no purchases, no accounts, no chat, no links".
+
+## Before sending for review
+
+1. The privacy page must open: https://www.harriercarrier.com/robot-boulder-tree-privacy.html
+2. The trailer is on YouTube, public or unlisted, with ads off and no age limit
+
+## App content
+
+| Form | Answer |
+|---|---|
+| Privacy policy | https://www.harriercarrier.com/robot-boulder-tree-privacy.html |
+| App access | All of it works without signing in |
+| Ads | No ads |
+| Advertising ID | Not used |
+| Target age | 13 and over (as for Harrier Carrier; younger ages bring in the Families rules) |
+| News app, health, financial features, government app | No to each |
+
+### Data safety
+
+| Question | Answer |
+|---|---|
+| Does the app collect or share any of the listed data? | No |
+
+The highest level reached is kept on the phone only, and Google doesn't count that as collecting.
+
+### Content rating
+
+| Question | Answer |
+|---|---|
+| Category | Game |
+| Violence | None to people or animals: robots, boulders and trees fade away when absorbed. If asked about mild or fantasy violence against made-up things, answer from that |
+| Fear, sex, bad language, drugs, gambling | No |
+| Players can talk to each other or share things | No |
+| Shares location, or sells anything | No |
+
+## Release
+
+- The game hasn't changed since version code 2 (2.0) went to internal testing, so production can use that same release: **Internal testing → Promote release → Production**. No new upload needed
+- If the game changes first: bump `ApplicationVersion` in `android/RobotBoulderTree.csproj`, run `android/build-release.ps1`, upload the new `-Signed.aab`
+
+Release notes:
+
+```
+<en-GB>
+First release: 50 levels, from a gentle tutorial to mountains with nine watchers on them.
+</en-GB>
+```
+
+## YouTube
+
+### Trailer: `videos/climb-unseen-trailer.mp4` (39 seconds, 1920 x 1080)
+
+Title:
+
+```
+Climb Unseen: Robot Strategy (trailer)
+```
+
+Description:
+
+```
+You are a robot that can't walk. To climb, you build.
+
+Absorb trees and boulders for energy, stack boulders, put a new robot on top and teleport into it. Stay out of sight of the watchers, absorb every one of them, then take the summit. 50 levels, and it plays offline.
+
+https://www.harriercarrier.com/
+```
+
+### Short: `videos/climb-unseen-short.mp4` (28 seconds, 1080 x 1920)
+
+Title:
+
+```
+You can't walk. So you build. #shorts
+```
+
+### Gameplay: `videos/climb-unseen-level-9-gameplay.mp4` (87 seconds, 1920 x 1080)
+
+Title:
+
+```
+Climb Unseen: level 9, start to win
+```
+
+Description:
+
+```
+Level 9 of 50, with three watchers. Played by our test player using the game's real buttons and rules.
+```
+
+The music and every sound are our own, made in code (`tools/make-music.py` and the sound makers in `tools/`), so there are no rights to clear.

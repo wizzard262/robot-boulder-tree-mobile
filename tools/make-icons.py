@@ -1,5 +1,5 @@
 # make-icons: turns store/icon-source.png (from tools/make-store-art.js) into the app's icons and the Play icon,
-# and store/feature-source.png into the 1024 x 500 feature graphic with the game's name across it.
+# and store/feature-source.png into the 1024 x 500 feature graphic with the store name across it.
 #   python tools/make-icons.py
 from pathlib import Path
 
@@ -58,17 +58,17 @@ def bold_font(size):
 
 
 def make_feature_graphic():
-    """The 1024 x 500 banner: a level from above with ROBOT BOULDER TREE across the top."""
+    """The 1024 x 500 banner: a level from above with the store name, CLIMB UNSEEN, across the top."""
     picture = Image.open(STORE / "feature-source.png").convert("RGB").resize((1024, 500), Image.LANCZOS)
     draw = ImageDraw.Draw(picture)
-    font = bold_font(76)
-    words = "ROBOT BOULDER TREE"
+    font = bold_font(104)
+    words = "CLIMB UNSEEN"
 
     # Centred near the top, yellow with a dark outline and a blue drop shadow like the start card
     box = draw.textbbox((0, 0), words, font=font)
     left = (1024 - (box[2] - box[0])) // 2
-    draw.text((left + 5, 25), words, font=font, fill=(58, 74, 168))
-    draw.text((left, 20), words, font=font, fill=YELLOW, stroke_width=4, stroke_fill=DARK)
+    draw.text((left + 5, 13), words, font=font, fill=(58, 74, 168))
+    draw.text((left, 8), words, font=font, fill=YELLOW, stroke_width=4, stroke_fill=DARK)
     picture.save(STORE / "feature-graphic.png")
 
 
