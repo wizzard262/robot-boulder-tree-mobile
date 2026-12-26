@@ -2,6 +2,8 @@
 
 The listing's own words and pictures are in [listing.md](listing.md). Play Console's questions change now and then: if one isn't here, the facts to answer from are "no data leaves the phone, no permissions, no ads, no purchases, no accounts, no chat, no links".
 
+**Store listing filled in and saved as a draft** (2026-12-26, app ID `4973762869006928129`, language en-US): name, descriptions, icon, feature graphic, 8 phone and 16 tablet screenshots, trailer. Still to do: store settings (category, contact), the 10 forms under App content, the release.
+
 ## Before sending for review
 
 1. The privacy page must open: https://www.harriercarrier.com/robot-boulder-tree-privacy.html
@@ -44,14 +46,21 @@ The highest level reached is kept on the phone only, and Google doesn't count th
 Release notes:
 
 ```
-<en-GB>
+<en-US>
 First release: 50 levels, from a gentle tutorial to mountains with nine watchers on them.
-</en-GB>
+</en-US>
 ```
 
 ## YouTube
 
 On the **harrier carrier** channel, all three videos in their own playlist (Steve, 2026-12-26). Playlist and videos stay Unlisted until the game is out, then Public.
+
+Uploaded 2026-12-26, all Unlisted and marked made for kids (Steve):
+
+- Playlist: https://www.youtube.com/playlist?list=PLMMwoKhuNLhs
+- Trailer: https://youtu.be/butXQih43Pw (in the Play listing)
+- Short: https://youtube.com/shorts/1s9k9kuz_sE
+- Level 9: https://youtu.be/rr-pRQc0-TU
 
 Playlist title:
 
