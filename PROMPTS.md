@@ -172,3 +172,8 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: publish the game fully, and make some screenshots and some videos; get all the resources needed ready and put them into the repo
 - Made: 8 phone and 16 tablet screenshots, a feature graphic with the store name, a trailer, an upright short and a full play of level 9 (all filmed from the real game), our own trailer music, and `store/play-console.md` with the form answers, release notes and YouTube text
 - Assumptions: the store pictures and videos say CLIMB UNSEEN (the store name) while the game itself still says Robot Boulder Tree; the videos don't mention price or ads, as making money isn't decided
+
+## 25. Name and sun kept (2026-12-29)
+
+- Steve: would Unseen Robot Climber Strategy be a better name? Looked at other suns too
+- Decided: the store name stays Climb Unseen: Robot Strategy, and the sun stays as it is. The game didn't change

@@ -2,14 +2,14 @@
 
 The listing's own words and pictures are in [listing.md](listing.md). Play Console's questions change now and then: if one isn't here, the facts to answer from are "no data leaves the phone, no permissions, no ads, no purchases, no accounts, no chat, no links".
 
-**Everything saved, not sent for review** (Steve, 2026-12-27: not yet): the store listing ( app ID `4973762869006928129`, language en-US): name, descriptions, icon, feature graphic, 8 phone and 16 tablet screenshots, trailer. Pictures not labelled as AI (real game shots). Category, contact details and all 10 forms under App content are done: age 13+, ratings PEGI 7, ESRB Everyone, USK 6, Australia PG (mild fantasy violence: watchers drain robots). Still to do: the sun picture (below), Steve's testing, the release.
+**Everything saved, not sent for review** (Steve, 2026-12-27: not yet): the store listing ( app ID `4973762869006928129`, language en-US): name, descriptions, icon, feature graphic, 8 phone and 16 tablet screenshots, trailer. Pictures not labelled as AI (real game shots). Category, contact details and all 10 forms under App content are done: age 13+, ratings PEGI 7, ESRB Everyone, USK 6, Australia PG (mild fantasy violence: watchers drain robots). Still to do: Steve's testing, the release.
 
 ## Before sending for review
 
 1. The privacy page must open: https://www.harriercarrier.com/robot-boulder-tree-privacy.html
 2. The trailer is on YouTube, public or unlisted, with ads off and no age limit
 
-3. **Replace the sun picture** (`js/sun-image.js`) or buy its licence: it is cut out of a watermarked stock photo. It also shows in the store screenshots and videos, so remake those after
+3. The sun picture (`js/sun-image.js`) stays as it is (Steve, 2026-12-29)
 
 ## App content
 
