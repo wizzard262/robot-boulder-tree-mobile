@@ -177,3 +177,11 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 
 - Steve: would Unseen Robot Climber Strategy be a better name? Looked at other suns too
 - Decided: the store name stays Climb Unseen: Robot Strategy, and the sun stays as it is. The game didn't change
+
+## 26. Levels 27 to 50 played with the watchers awake (2026-12-29)
+
+- Steve: stuck on level 27; are all the tests without watchers? Test more realistically, with watchers, whether levels 27 to 50 can really be finished
+- Built: `tools/play-levels.js`, a pretend player at a person's speed, by the real rules, with the watchers awake
+- Found, wins in 100 games: 27: 12, 28: 44, 29: 21, 30: 24, 31: 9, 32: 40, 33: 77, 34: 32, 35: 5, 36: 41, 37: 40, 38: 36, 39: 1, 40: 69, 41: 51, 42: 4, 43: 40, 44: 25, 45: 64, 46: 0, 47: 2, 48: 72, 49: 15, 50: 0. With more games 46 was won 7 times in about 2,200, and 50 never in over 8,000
+- Why: on 39, 46, 47 and 50 an average square is seen by more than one watcher at any moment (about 0.5 on 45 and 48, which are won often)
+- The levels themselves aren't changed yet: waiting for Steve
