@@ -42,7 +42,8 @@ The highest level reached is kept on the phone only, and Google doesn't count th
 
 ## Release
 
-- The game hasn't changed since version code 2 (2.0) went to internal testing, so production can use that same release: **Internal testing → Promote release → Production**. No new upload needed
+- Version code 3 (1.1, game v15, nine levels made easier) must be uploaded to internal testing first; then **Internal testing → Promote release → Production**
+- Upload the new screenshot 7 (level 27 has a new landscape) for phone, 7-inch and 10-inch
 - If the game changes first: bump `ApplicationVersion` in `android/RobotBoulderTree.csproj`, run `android/build-release.ps1`, upload the new `-Signed.aab`
 
 Release notes:

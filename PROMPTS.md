@@ -184,4 +184,11 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Built: `tools/play-levels.js`, a pretend player at a person's speed, by the real rules, with the watchers awake
 - Found, wins in 100 games: 27: 12, 28: 44, 29: 21, 30: 24, 31: 9, 32: 40, 33: 77, 34: 32, 35: 5, 36: 41, 37: 40, 38: 36, 39: 1, 40: 69, 41: 51, 42: 4, 43: 40, 44: 25, 45: 64, 46: 0, 47: 2, 48: 72, 49: 15, 50: 0. With more games 46 was won 7 times in about 2,200, and 50 never in over 8,000
 - Why: on 39, 46, 47 and 50 an average square is seen by more than one watcher at any moment (about 0.5 on 45 and 48, which are won often)
-- The levels themselves aren't changed yet: waiting for Steve
+- The levels themselves changed next: see 27
+
+## 27. The nine hardest levels made easier (2026-12-29)
+
+- Steve: yes, make those levels easier and test them again
+- Built (v15): new landscapes for 27, 31, 35, 39, 42, 46, 47, 49 and 50, picked by playing them with the watchers awake
+- Wins in 100 fresh games: 27: 34, 31: 29, 35: 21, 39: 50, 42: 70, 46: 34, 47: 22, 49: 17, 50: 27
+- Assumptions: the number of watchers, trees and turn times stay as they were; 42 came out easier than aimed for; the store picture of level 27 was taken again
