@@ -192,3 +192,9 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Built (v15): new landscapes for 27, 31, 35, 39, 42, 46, 47, 49 and 50, picked by playing them with the watchers awake
 - Wins in 100 fresh games: 27: 34, 31: 29, 35: 21, 39: 50, 42: 70, 46: 34, 47: 22, 49: 17, 50: 27
 - Assumptions: the number of watchers, trees and turn times stay as they were; 42 came out easier than aimed for; the store picture of level 27 was taken again
+
+## 28. The game itself is called Climb Unseen (2026-12-30)
+
+- Steve: is the latest version on Google Play? No update came and his phone shows v14; the first words in the game still say Robot Boulder Tree
+- Changed (v16, app 1.2, version code 4): the start screen, the page title and the name under the phone's icon say Climb Unseen; so does the store description
+- Assumptions: the short name (no ": Robot Strategy") on screen, as on the store pictures; the repo, web address, privacy page and code keep the old name

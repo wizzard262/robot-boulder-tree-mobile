@@ -6,7 +6,7 @@ Keep the word "Sentinel" out of the title, icon, description and keywords.
 
 | Field | Value |
 |---|---|
-| App name (max 30) | Climb Unseen: Robot Strategy (Steve picked, 2026-12-25, from Unseen Summit, Absorb & Climb and Robot Boulder Tree: Climb; no other game found with the name. The icon on the phone still says Robot Boulder Tree) |
+| App name (max 30) | Climb Unseen: Robot Strategy (Steve picked, 2026-12-25, from Unseen Summit, Absorb & Climb and Robot Boulder Tree: Climb; no other game found with the name. Since v16 the start screen and the icon on the phone say Climb Unseen too) |
 | Category | Game → Strategy |
 | Price | Free, no ads, no in-app purchases for now (making money not decided yet: maybe a one-off unlock for levels 26 to 50) |
 | Privacy policy | https://www.harriercarrier.com/robot-boulder-tree-privacy.html |
@@ -29,7 +29,7 @@ Climb a strange landscape, absorb everything, and never let a watcher see you.
 
 You are a robot that can't walk. To climb, you build.
 
-Robot Boulder Tree is a strategy game on a tiled 3D landscape. High on the top square stands a watcher, slowly turning to scan the land. Below him, more watchers guard the hills. Your job: climb to the top without being seen.
+Climb Unseen is a strategy game on a tiled 3D landscape. High on the top square stands a watcher, slowly turning to scan the land. Below him, more watchers guard the hills. Your job: climb to the top without being seen.
 
 HOW IT PLAYS
 • Absorb trees, boulders and robots to gain energy, but only ones whose ground you can see

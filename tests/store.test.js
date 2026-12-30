@@ -54,4 +54,24 @@ test("the three videos are there", function () {
   }
 });
 
+// The name players see must match the Google Play name, everywhere it is shown
+test("the start screen and the phone's icon say Climb Unseen, never the old name", function () {
+  const REPO = path.join(__dirname, "..");
+  // Each file that shows the name, and the words that show it
+  const places = [
+    ["index.html", "<h1>CLIMB UNSEEN</h1>"],
+    ["index.html", "<title>Climb Unseen</title>"],
+    ["android/MainActivity.cs", 'Label = "Climb Unseen"'],
+    ["android/Properties/AndroidManifest.xml", 'android:label="Climb Unseen"'],
+    ["android/Resources/values/Strings.xml", ">Climb Unseen<"],
+  ];
+  for (const [file, words] of places) {
+    const text = fs.readFileSync(path.join(REPO, file), "utf8");
+    check(text.includes(words), file + " doesn't have " + words);
+    check(!/robot boulder tree/i.test(text), file + " still says Robot Boulder Tree");
+  }
+  // The store's own description uses the same name
+  check(!/robot boulder tree/i.test(under("Full description")), "the store description still says Robot Boulder Tree");
+});
+
 finish();

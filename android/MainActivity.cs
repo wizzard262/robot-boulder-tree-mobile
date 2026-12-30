@@ -9,7 +9,7 @@ using System.Runtime.Versioning;
 namespace RobotBoulderTree
 {
     // The whole app: the game's web page, full screen and held sideways
-    [Activity(Label = "Robot Boulder Tree", MainLauncher = true, Exported = true, Icon = "@drawable/icon",
+    [Activity(Label = "Climb Unseen", MainLauncher = true, Exported = true, Icon = "@drawable/icon",
         Theme = "@android:style/Theme.Material.NoActionBar", ScreenOrientation = ScreenOrientation.SensorLandscape,
         ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden)]
     public class MainActivity : Activity

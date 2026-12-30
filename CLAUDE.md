@@ -1,4 +1,6 @@
-# Robot Boulder Tree (phone version)
+# Climb Unseen (Robot Boulder Tree, phone version)
+
+- **On screen and on the phone the game is called Climb Unseen** (Steve, v16, 2026-12-30). The repo, web address, privacy page and code keep Robot Boulder Tree; `tests/store.test.js` checks the names players see
 
 - **This is the phone version** (repo `robot-boulder-tree-mobile`, made 2026-12-12 as a copy of `robot-boulder-tree` with its history). Remote `pc` is the computer version: fetch only, never push to it (its push address is disabled). Rule fixes from there can be merged across with `git fetch pc` then `git merge pc/main`
 - It still plays with a mouse on a computer; touch controls switch on for a touch screen (`body.touch`)
