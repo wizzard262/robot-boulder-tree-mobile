@@ -198,3 +198,9 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: is the latest version on Google Play? No update came and his phone shows v14; the first words in the game still say Robot Boulder Tree
 - Changed (v16, app 1.2, version code 4): the start screen, the page title and the name under the phone's icon say Climb Unseen; so does the store description
 - Assumptions: the short name (no ": Robot Strategy") on screen, as on the store pictures; the repo, web address, privacy page and code keep the old name
+
+## 29. PLAY always shows on the first screen (2026-12-30)
+
+- Steve: make the first screen fit his phone so PLAY shows
+- Why it didn't: his Galaxy A51 has its lettering set to 1.5 times normal, so the words pushed PLAY off the bottom
+- Changed (v17, still app 1.2, version code 4): on a phone the card is wider and PLAY sits top right beside the name; if the words are still too tall, only the words scroll. `tools/phone-shot.js` checks PLAY at 1, 1.5 and 2 times lettering

@@ -9,6 +9,22 @@ const { chromium } = require(path.join(__dirname, "..", "..", "harrier-carrier-p
 
 const PHONE = { width: 844, height: 390 };
 
+// Runs in the page: makes the start card's lettering bigger, the way Android's font size setting does, and says whether
+// PLAY is wholly on the screen and whether all the words fit
+function startCardAtLettering(size) {
+  const parts = [...document.querySelectorAll("#start *")];
+  // Back to the normal sizes first, then read them all before changing any
+  parts.forEach(part => { part.style.fontSize = ""; });
+  const normal = parts.map(part => parseFloat(getComputedStyle(part).fontSize));
+  parts.forEach((part, i) => { part.style.fontSize = size === 1 ? "" : normal[i] * size + "px"; });
+  const play = document.getElementById("play").getBoundingClientRect();
+  const words = document.querySelector("#start ul.touch-only");
+  return {
+    playShows: play.top >= 0 && play.left >= 0 && play.bottom <= innerHeight && play.right <= innerWidth,
+    wordsFit: words.scrollHeight <= words.clientHeight + 1,
+  };
+}
+
 (async () => {
   const num = process.argv[2] || "02";
   const closeAtEnd = process.argv.includes("--close");
@@ -125,6 +141,13 @@ const PHONE = { width: 844, height: 390 };
   const touchWords = await page.isVisible("#start ul.touch-only");
   const mouseWords = await page.isVisible("#start ul.mouse-only");
   report(touchWords && !mouseWords, "start card shows the touch words, not the mouse words");
+  // PLAY must show without scrolling, with normal lettering and with a phone's large lettering (Steve's A51 uses 1.5)
+  for (const size of [1, 1.5, 2]) {
+    const seen = await page.evaluate(startCardAtLettering, size);
+    report(seen.playShows, "PLAY shows on the start card with lettering at " + size + (seen.wordsFit ? ", all the words fit" : ", the words scroll"));
+    if (size === 1.5) await shot("start-large-lettering");
+  }
+  await page.evaluate(startCardAtLettering, 1);
   await page.tap("#play");
   await page.waitForTimeout(1500);
   await shot("level-1");
