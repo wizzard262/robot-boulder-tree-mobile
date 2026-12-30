@@ -147,6 +147,11 @@ function startCardAtLettering(size) {
     report(seen.playShows, "PLAY shows on the start card with lettering at " + size + (seen.wordsFit ? ", all the words fit" : ", the words scroll"));
     if (size === 1.5) await shot("start-large-lettering");
   }
+  // Steve's Galaxy A51 (881x411 beside its camera hole, lettering at 1.5): every word fits too
+  await page.setViewportSize({ width: 881, height: 411 });
+  const onA51 = await page.evaluate(startCardAtLettering, 1.5);
+  report(onA51.playShows && onA51.wordsFit, "on a Galaxy A51 with lettering at 1.5, PLAY and all the words fit");
+  await page.setViewportSize(PHONE);
   await page.evaluate(startCardAtLettering, 1);
   await page.tap("#play");
   await page.waitForTimeout(1500);

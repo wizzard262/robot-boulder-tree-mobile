@@ -42,7 +42,7 @@ The highest level reached is kept on the phone only, and Google doesn't count th
 
 ## Release
 
-- **1.2 (version code 4, game v17) built 2026-12-30, not uploaded**: PLAY always shows on the first screen, even with large lettering; the start screen, the icon and the store description now say Climb Unseen. Paste the new full description from listing.md into the store listing too
+- **1.2 (version code 4, game v18) built 2026-12-30, not uploaded**: PLAY always shows on the first screen, even with large lettering; the start screen, the icon and the store description now say Climb Unseen. Paste the new full description from listing.md into the store listing too
 - Next version: bump `ApplicationVersion` first, then **Production → Create new release**
 - If the game changes first: bump `ApplicationVersion` in `android/RobotBoulderTree.csproj`, run `android/build-release.ps1`, upload the new `-Signed.aab`
 

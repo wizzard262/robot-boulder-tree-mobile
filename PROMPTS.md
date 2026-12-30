@@ -204,3 +204,8 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 - Steve: make the first screen fit his phone so PLAY shows
 - Why it didn't: his Galaxy A51 has its lettering set to 1.5 times normal, so the words pushed PLAY off the bottom
 - Changed (v17, still app 1.2, version code 4): on a phone the card is wider and PLAY sits top right beside the name; if the words are still too tall, only the words scroll. `tools/phone-shot.js` checks PLAY at 1, 1.5 and 2 times lettering
+
+## 30. Every word fits on the first screen (2026-12-30)
+
+- Steve: make the last line fit too
+- Changed (v18, still app 1.2, version code 4): smaller gaps round the name and the words on a phone, the lettering the same size; `tools/phone-shot.js` checks it at the Galaxy A51's size and lettering
