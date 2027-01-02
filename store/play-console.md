@@ -2,7 +2,7 @@
 
 The listing's own words and pictures are in [listing.md](listing.md). Play Console's questions change now and then: if one isn't here, the facts to answer from are "no data leaves the phone, no permissions, no ads, no purchases, no accounts, no chat, no links".
 
-**Version 1.2 (version code 4, game v18) sent to Google for review 2026-12-30**, replacing 1.1 (version code 3, sent 2026-12-29), which was still in review; sending it restarted the review (Steve chose to), full rollout to production, 177 countries and the rest of the world, free; it goes public by itself when it passes. In it: the store listing ( app ID `4973762869006928129`, language en-US): name, descriptions, icon, feature graphic, 8 phone and 16 tablet screenshots, trailer. Pictures not labelled as AI (real game shots). Category, contact details and all 10 forms under App content are done: age 13+, ratings PEGI 7, ESRB Everyone, USK 6, Australia PG (mild fantasy violence: watchers drain robots).
+**Version 1.3 (version code 5, game v19) sent to Google for review 2027-01-02**, replacing 1.2 (version code 4, sent 2026-12-30), which was still in review; sending it restarted the review (Steve asked for the update), full rollout to production, 177 countries and the rest of the world, free; it goes public by itself when it passes. In it: the store listing ( app ID `4973762869006928129`, language en-US): name, descriptions, icon, feature graphic, 8 phone and 16 tablet screenshots, trailer. Pictures not labelled as AI (real game shots). Category, contact details and all 10 forms under App content are done: age 13+, ratings PEGI 7, ESRB Everyone, USK 6, Australia PG (mild fantasy violence: watchers drain robots).
 
 ## Before sending for review
 
@@ -42,6 +42,7 @@ The highest level reached is kept on the phone only, and Google doesn't count th
 
 ## Release
 
+- **1.3 (version code 5, game v19)**: a count of watchers at the top, a red cross through each absorbed one; starting a level again while watched clears the warning
 - **1.2 (version code 4, game v18)**: PLAY always shows on the first screen, even with large lettering; the start screen, the icon and the store description now say Climb Unseen
 - Next version: bump `ApplicationVersion` first, then **Production → Create new release**
 - If the game changes first: bump `ApplicationVersion` in `android/RobotBoulderTree.csproj`, run `android/build-release.ps1`, upload the new `-Signed.aab`
