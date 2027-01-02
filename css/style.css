@@ -33,6 +33,14 @@ svg.icons { display: none; }
 #energy:empty { visibility: hidden; }
 #energy svg { width: var(--tree); height: calc(var(--tree) * 1.27); margin: 0.5px; animation: grow 0.35s ease-out; }
 @keyframes grow { 0% { transform: scale(0.2); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+/* Beside it, one little watcher for each on the level; an absorbed one is dimmed, with a red cross through it */
+#counters { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 4px 8px; }
+#watchers { --watcher: 17px; display: flex; gap: 3px; padding: 4px 6px; border-radius: 8px; background: rgba(215,232,250,0.75); }
+#watchers:empty { visibility: hidden; }
+#watchers svg { width: var(--watcher); height: calc(var(--watcher) * 1.07); }
+#watchers .cross { display: none; fill: none; stroke: #ff2020; stroke-width: 4.5; stroke-linecap: round; }
+#watchers .absorbed use { opacity: 0.45; }
+#watchers .absorbed .cross { display: block; }
 #watched.on { animation: pulse 1s steps(1) infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
 #banner { top: 30%; left: 0; right: 0; font-size: 48px; transition: opacity 1s; }
@@ -199,8 +207,10 @@ body.touch #help { left: 12px; right: 12px; bottom: 140px; font-size: 12px; }
 
 /* A phone held sideways (a short screen): everything a bit smaller and higher up, menus scroll */
 @media (max-height: 520px) {
-  #top-words { top: 6px; gap: 2px; }
+  /* (clear of Pause: with a lot of energy on a small phone, the watchers go on a row of their own) */
+  #top-words { top: 6px; left: 104px; right: 104px; gap: 2px; }
   #energy { --tree: 9px; padding: 3px 4px; }
+  #watchers { --watcher: 13px; gap: 2px; padding: 3px 4px; }
   #message { font-size: 16px; }
   #watched { font-size: 20px; }
   /* with the tutorial box up, the energy sits between it and Pause */

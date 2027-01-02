@@ -60,6 +60,8 @@
   const $ = function (id) { return document.getElementById(id); };
   const energyRow = $("energy");
   const energyTree = $("energy-tree");
+  const watchersRow = $("watchers");
+  const watcherIcon = $("watcher-icon");
   const messageLabel = $("message");
   const watchedLabel = $("watched");
   const bannerLabel = $("banner");
@@ -327,6 +329,22 @@
     Sound.setBuzzPitch(Rules.Guardian.buzzPitch(energy));
   }
 
+  // Shows one little watcher for each on the level; each one absorbed gets a red cross through it, from the left
+  function showWatchers(left, total) {
+    // As many as the level has
+    while (watchersRow.children.length < total) watchersRow.appendChild(watcherIcon.content.cloneNode(true));
+    while (watchersRow.children.length > total) watchersRow.lastElementChild.remove();
+
+    // Cross off the absorbed ones
+    const absorbed = total - left;
+    Array.prototype.forEach.call(watchersRow.children, function (icon, place) {
+      icon.classList.toggle("absorbed", place < absorbed);
+    });
+
+    // In words, for screen readers only
+    watchersRow.setAttribute("aria-label", "Watchers absorbed: " + absorbed + " of " + total);
+  }
+
   // Shows a short message, which fades after a moment
   let messageTimer = null;
   function showMessage(text) {
@@ -439,6 +457,9 @@
       }
       case "energy":
         showEnergy();
+        break;
+      case "watchers":
+        showWatchers(event.left, event.total);
         break;
       case "hatch":
         hatch.update(game.surfaces);

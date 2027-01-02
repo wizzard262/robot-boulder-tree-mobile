@@ -402,8 +402,11 @@
     this.emit("remove", { thing: top, fade: becomes === null });
     if (becomes !== null) this.addThing(becomes, x, z, top.facing);
 
-    // The last watcher gone, with the player already on the top square: that wins
-    if (Guardian.isWatcher(top.kind)) this.winIfDone();
+    // A watcher gone: crossed off at the top of the screen. The last one, with the player already on the top square: that wins
+    if (Guardian.isWatcher(top.kind)) {
+      this.tellWatchers();
+      this.winIfDone();
+    }
     return true;
   };
 
@@ -576,6 +579,11 @@
   // How many watchers (the Guardian and the guards) are still there
   Game.prototype.watchersLeft = function () {
     return this.watchers.filter(function (watcher) { return !isGone(watcher); }).length;
+  };
+
+  // Tells the screen how many watchers the level has, and how many are still there
+  Game.prototype.tellWatchers = function () {
+    this.emit("watchers", { left: this.watchersLeft(), total: this.watchers.length });
   };
 
   // Wins the level if the player is on the top square and every watcher has been absorbed (Steve, 2026-12-18:
@@ -836,6 +844,10 @@
     this.number = number;
     this.level = level;
     this.pending = null;
+
+    // Nobody is watched as a level begins. Told to the screen before the pause ends: it used to keep the last go's
+    // warning and buzz when a level was started again while a watcher saw you (Steve, 2027-01-02)
+    if (this.player) this.setWatched(false);
     this.setPaused(false);
 
     // The landscape: heights on the tile corners (one more corner than tiles along each side)
@@ -902,6 +914,9 @@
         stopped: false,
       });
     }, this);
+
+    // How many there are, for the counter at the top of the screen
+    this.tellWatchers();
 
     // The player has now got to this level: keep it
     this.best = Progress.afterReaching(this.best, number);

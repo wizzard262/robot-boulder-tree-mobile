@@ -209,3 +209,10 @@ Each of Steve's prompts about the browser version, in short, and what was done.
 
 - Steve: make the last line fit too
 - Changed (v18, still app 1.2, version code 4): smaller gaps round the name and the words on a phone, the lettering the same size; `tools/phone-shot.js` checks it at the Galaxy A51's size and lettering
+
+## 31. A count of watchers, and a clean restart (2027-01-02)
+
+- Steve: a counter at the top, like the trees: a little icon for each watcher on the level, and each one absorbed gets a red cross through it
+- Steve: if you are being watched, pause and choose the same level again, it restarts with the watcher still seeing you
+- Changed (v19, app 1.3, version code 5): the row of watcher icons; starting a level now clears the warning and the buzz. The new player was unseen, but the screen was never told
+- Assumptions: the crosses fill from the left, whichever watcher went; on a small phone the icons go on a row under the trees

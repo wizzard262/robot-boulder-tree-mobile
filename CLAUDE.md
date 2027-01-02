@@ -58,6 +58,8 @@ Plain JavaScript, classic scripts loaded in order (no modules, no `fetch`), so i
   - He takes only what he sees of a stack: a robot on a rock he can't see goes down to a tree on that rock, and the rock stays
   - So hatching (ground he sees) doesn't show every danger: a robot's head can stick up into his view from a clear square
 - Energy shows as little trees at the top, 30 to a row, no number
+- The level's watchers show as a row of little icons under or beside the energy (v19), one each; an absorbed one gets a red cross, from the left. `game.js` sends `"watchers" {left, total}` at the start of a level and as each one goes (`tellWatchers`); `showWatchers` in `main.js` draws them
+- Starting any level, the same one too, always clears the "A WATCHER SEES YOU!" warning and its buzz first (`startLevel`, v19)
 - Sounds: `sounds/win.wav` ("Dash", picked by Steve) is a power-up tune made by `python tools/make-win.py`, played with the fireworks; the buzz climbs an octave and a half over the last 10 energy (`Guardian.buzzPitch`). The sound tools share `tools/soundkit.py`
 - The sun is Swooping Simulator's Sun King picture (`js/sun-image.js`, a copy), low in the sky on the side the light comes from
 

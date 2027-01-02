@@ -646,6 +646,41 @@ test("the level picker only starts levels reached", function () {
   check(game.pickLevel(3) && game.number === 3, "level 3 reached");
 });
 
+// What the screen last heard about being watched (it only changes its warning and buzz when it is told)
+function warningShown(game) {
+  const told = game.events.filter(e => e.type === "watched");
+  return told.length > 0 && told[told.length - 1].watched;
+}
+test("starting the level again while watched takes the warning away, paused first or not", function () {
+  for (const pausedFirst of [false, true]) {
+    const game = newGame(PLAIN);
+    game.setSeenPlayer(guardianOf(game), true);
+    check(warningShown(game), "no warning to begin with");
+    if (pausedFirst) game.setPaused(true);
+    // The warning must be off before the game carries on, or the page turns it on again as the pause ends
+    const from = game.events.length;
+    check(game.pickLevel(PLAIN), "the same level again");
+    const since = game.events.slice(from).map(e => e.type);
+    check(!warningShown(game) && !game.player.watched, "still warned after starting again");
+    if (pausedFirst) check(since.indexOf("watched") < since.indexOf("paused"), "the pause ended while still watched: " + since.slice(0, 4));
+  }
+});
+
+// ---- The counter of watchers at the top of the screen
+test("the screen is told how many watchers a level has, and each time one is absorbed", function () {
+  const game = newGame(6);
+  const told = () => game.events.filter(e => e.type === "watchers");
+  const total = game.watchers.length;
+  check(total > 1 && told().length === 1 && told()[0].left === total && told()[0].total === total, "at the start: " + JSON.stringify(told()));
+  // Take every point of one watcher: told once, when he goes
+  const last = game.watchers[total - 1].thing;
+  while (!last.absorbed) check(game.drainTop(last.x, last.z), "nothing to take");
+  check(told().length === 2 && told()[1].left === total - 1 && told()[1].total === total, "one absorbed: " + JSON.stringify(told()));
+  // The level again: all of them back
+  game.startLevel(6);
+  check(told()[2].left === total, "the level again: " + JSON.stringify(told()));
+});
+
 // ---- The tutorial (level 1)
 test("on the tutorial the Guardian is asleep: standing in his view for a minute costs nothing", function () {
   const game = newGame(1);

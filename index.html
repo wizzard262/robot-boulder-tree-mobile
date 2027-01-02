@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Climb Unseen</title>
-<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
 <!-- the 3D view fills the window -->
@@ -13,11 +13,16 @@
 <!-- the screen over the view -->
 <!-- the player's energy as rows of little trees, then messages and the warning under them -->
 <div id="top-words">
-  <div id="energy" role="img"></div>
+  <div id="counters">
+    <div id="energy" role="img"></div>
+    <!-- one little watcher for each on the level, crossed through once absorbed -->
+    <div id="watchers" role="img"></div>
+  </div>
   <div id="message"></div>
   <div id="watched"></div>
 </div>
 <template id="energy-tree"><svg viewBox="5 2 22 28"><use href="#icon-tree" width="32" height="32"/></svg></template>
+<template id="watcher-icon"><svg viewBox="2 1 28 30"><use href="#icon-watcher" width="32" height="32"/><path class="cross" d="M5 5 L27 28 M27 5 L5 28"/></svg></template>
 <div id="banner"></div>
 <div id="help"></div>
 <div id="version"></div>
@@ -63,6 +68,13 @@
     <rect x="11.5" y="3" width="9" height="9" fill="#d7d7e1"/>
     <rect x="12.5" y="5.5" width="7" height="3.5" fill="#1e1e28"/><circle cx="16" cy="7.25" r="1.3" fill="#ff4632"/>
   </symbol>
+  <!-- a watcher: a robot's legs and body with a red camera on its shoulders, its long lens glowing orange -->
+  <symbol id="icon-watcher" viewBox="0 0 32 32">
+    <rect x="9" y="24" width="3.5" height="6" fill="#b0b0be"/><rect x="15.5" y="24" width="3.5" height="6" fill="#b0b0be"/>
+    <polygon points="7,24 14,24 14,14 9,14" fill="#d7d7e1"/><polygon points="14,24 21,24 19,14 14,14" fill="#b0b0be"/>
+    <rect x="4" y="3" width="16" height="10" fill="#a03c30"/><rect x="4" y="3" width="16" height="3.5" fill="#c8503f"/>
+    <rect x="20" y="5" width="5" height="7" fill="#5c201a"/><rect x="25" y="4" width="3.5" height="9" fill="#ff9628"/>
+  </symbol>
   <!-- transfer: a yellow arrow going into a robot -->
   <symbol id="icon-transfer" viewBox="0 0 32 32">
     <use href="#icon-robot" x="8" y="2" width="26" height="26"/>
@@ -107,17 +119,17 @@
 </div>
 
 <script src="js/three.min.js"></script>
-<script src="js/landscape.js?v=18"></script>
-<script src="js/rules.js?v=18"></script>
-<script src="js/shapes.js?v=18"></script>
-<script src="js/geometry.js?v=18"></script>
-<script src="js/game.js?v=18"></script>
-<script src="js/sun-image.js?v=18"></script>
-<script src="js/models.js?v=18"></script>
-<script src="js/sound.js?v=18"></script>
-<script src="js/aim.js?v=18"></script>
-<script src="js/touch.js?v=18"></script>
-<script src="js/overview.js?v=18"></script>
-<script src="js/main.js?v=18"></script>
+<script src="js/landscape.js?v=19"></script>
+<script src="js/rules.js?v=19"></script>
+<script src="js/shapes.js?v=19"></script>
+<script src="js/geometry.js?v=19"></script>
+<script src="js/game.js?v=19"></script>
+<script src="js/sun-image.js?v=19"></script>
+<script src="js/models.js?v=19"></script>
+<script src="js/sound.js?v=19"></script>
+<script src="js/aim.js?v=19"></script>
+<script src="js/touch.js?v=19"></script>
+<script src="js/overview.js?v=19"></script>
+<script src="js/main.js?v=19"></script>
 </body>
 </html>
